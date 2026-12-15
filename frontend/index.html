@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CIPHER â€” AI Incident Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/>
+            <path d="M12 7v5l4 2"/>
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">CIPHER</div>
+          <div class="brand-sub">Incident Intelligence</div>
+        </div>
+      </div>
+            <nav class="nav">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">O</span> Overview</button>
+      </section>
+        <button class="nav-item" data-view="memory"><span class="nav-icon">M</span> Organizational Memory</button>
+        <button class="nav-item" data-view="assistant"><span class="nav-icon">A</span> AI Assistant</button>
+        <button class="nav-item" data-view="submit"><span class="nav-icon">+</span> New Incident</button>
+        <button class="nav-item" data-view="investigate"><span class="nav-icon">I</span> Investigate</button>
+        <button class="nav-item" data-view="history"><span class="nav-icon">H</span> Incident History</button>
+        <button class="nav-item" data-view="meetings"><span class="nav-icon">G</span> Meetings</button>
+        <button class="nav-item" data-view="projects"><span class="nav-icon">P</span> Projects</button>
+        <button class="nav-item" data-view="knowledge"><span class="nav-icon">K</span> Knowledge Hub</button>
+        <button class="nav-item" data-view="proactive"><span class="nav-icon">!</span> Proactive Intelligence</button>
+        <button class="nav-item" data-view="security"><span class="nav-icon">S</span> Security</button>
+        <button class="nav-item" data-view="integrations"><span class="nav-icon">X</span> Integrations</button>
+        <button class="nav-item" data-view="analytics"><span class="nav-icon">D</span> Analytics</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="status-pill" id="systemStatusPill">
+          <span class="dot dot-muted" id="systemDot"></span>
+          <span id="systemStatusText">Checking systemâ€¦</span>
+        </div>
+        <p class="sidebar-note">Memory: Hindsight Cloud<br/>Reasoning: Groq</p>
+        <p class="sidebar-note muted">Synthetic demo data is labeled in the UI.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Experience-Driven AI Incident Intelligence</p>
+          <h1 id="pageTitle">Operations Overview</h1>
+          <p class="page-sub" id="pageSub">Monitor incidents, retrieve past experience, and ground recommendations in real memory.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="refreshBtn" title="Refresh data">Refresh</button>
+          <button class="btn btn-primary" id="quickSeedBtn" title="Seed synthetic demo incidents into local store + Hindsight">Seed demo data</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- OVERVIEW -->
+      <section class="view" id="view-overview">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total incidents</div>
+            <div class="stat-value" id="statTotal">â€”</div>
+            <div class="stat-meta" id="statTotalMeta">Across all services</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Open</div>
+            <div class="stat-value" id="statOpen">â€”</div>
+            <div class="stat-meta">Needs investigation or verification</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" id="statResolved">â€”</div>
+            <div class="stat-meta">Verified fix recorded</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Fix outcomes</div>
+            <div class="stat-value small" id="statOutcomes">â€”</div>
+            <div class="stat-meta">Worked / failed / partial</div>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>How CIPHER learns</h2>
+                <p class="panel-sub">A real memory loop powered by Hindsight Cloud.</p>
+              </div>
+            </div>
+            <div class="loop">
+              <div class="loop-step"><span class="loop-num">1</span><div><strong>Store</strong><p>Incident reports and verified outcomes are retained in Hindsight.</p></div></div>
+              <div class="loop-step"><span class="loop-num">2</span><div><strong>Recall</strong><p>New incidents trigger semantic recall of relevant past experiences.</p></div></div>
+              <div class="loop-step"><span class="loop-num">3</span><div><strong>Reason</strong><p>Groq analyzes the current incident using retrieved evidence.</p></div></div>
+              <div class="loop-step"><span class="loop-num">4</span><div><strong>Verify & learn</strong><p>Engineers record outcomes; CIPHER retains them for next time.</p></div></div>
+            </div>
+            <div class="callout" id="healthCallout">
+              <div class="callout-title">System status</div>
+              <div class="callout-body" id="healthDetails">Checking Hindsight and Groq connectivityâ€¦</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Recent incidents</h2>
+                <p class="panel-sub">Latest reports in the local record.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" data-goto="history">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>ID</th><th>Title</th><th>Service</th><th>Severity</th><th>Status</th></tr></thead>
+                <tbody id="recentIncidentsBody">
+                  <tr><td colspan="5" class="empty">Loadingâ€¦</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUBMIT -->
+      <section class="view hidden" id="view-submit">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Report a new incident</h2>
+              <p class="panel-sub">The incident is saved locally and retained in Hindsight for future recall.</p>
+            </div>
+          </div>
+          <form id="incidentForm" class="form">
+            <div class="form-grid">
+              <label class="field">
+                <span>Title <span class="req">*</span></span>
+                <input type="text" name="title" required minlength="3" maxlength="200" placeholder="e.g. Checkout API returning 500 after deployment" />
+              </label>
+              <label class="field">
+                <span>Affected service <span class="req">*</span></span>
+                <input type="text" name="affected_service" required minlength="2" maxlength="120" placeholder="e.g. checkout-service" />
+              </label>
+              <label class="field">
+                <span>Severity <span class="req">*</span></span>
+                <select name="severity" required>
+                  <option value="">Select severityâ€¦</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </label>
+              <label class="field field-check">
+                <span>Data label</span>
+                <label class="checkbox"><input type="checkbox" name="synthetic" /> <span>Mark as synthetic/demo data</span></label>
+              </label>
+            </div>
+            <label class="field">
+              <span>Description <span class="req">*</span></span>
+              <textarea name="description" required minlength="10" rows="4" placeholder="What happened? When did it start? What is the impact?"></textarea>
+            </label>
+            <label class="field">
+              <span>Error logs / signals</span>
+              <textarea name="error_logs" rows="7" class="mono" placeholder="Paste relevant stack traces, error messages, metrics, or alertsâ€¦"></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submitIncidentBtn">Save & retain in Hindsight</button>
+              <span class="form-hint" id="submitHint">You can investigate the incident after it is saved.</span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- INVESTIGATE -->
+      <section class="view hidden" id="view-investigate">
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Investigate an incident</h2>
+                <p class="panel-sub">Recall relevant memories from Hindsight, then generate evidence-based recommendations with Groq.</p>
+              </div>
+            </div>
+            <div class="form">
+              <label class="field">
+                <span>Select incident</span>
+                <select id="investigateIncidentSelect">
+                  <option value="">Loading incidentsâ€¦</option>
+                </select>
+              </label>
+              <div class="form-row">
+                <label class="field">
+                  <span>Memory budget</span>
+                  <select id="memoryBudget">
+                    <option value="low">Low</option>
+                    <option value="mid" selected>Mid</option>
+                    <option value="high">High</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Max tokens (recall)</span>
+                  <input type="number" id="memoryMaxTokens" min="256" max="8192" value="2048" />
+                </label>
+              </div>
+              <div class="form-actions wrap">
+                <button class="btn btn-primary" id="runInvestigationBtn">Investigate with memory</button>
+                <button class="btn btn-secondary" id="runNoMemoryBtn">Run without memory (comparison)</button>
+                <button class="btn btn-ghost" id="runEvalBtn">Run A/B evaluation</button>
+              </div>
+              <p class="form-hint">Comparison mode is for evaluation only. It shows how recommendations differ when Hindsight memory is disabled.</p>
+            </div>
+
+            <div class="divider"></div>
+            <div id="selectedIncidentDetails" class="incident-details empty-state">
+              Select an incident to see its details.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>AI investigation</h2>
+                <p class="panel-sub">Recommendations are grounded in retrieved incident IDs when available.</p>
+              </div>
+              <div id="investigationBadge" class="badge badge-muted">No run yet</div>
+            </div>
+            <div id="investigationResult" class="investigation-result empty-state">
+              Run an investigation to see root-cause hypotheses, recommended steps, and evidence.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Retrieved memory evidence</h2>
+                <p class="panel-sub">Actual results returned by Hindsight recall (never fabricated).</p>
+              </div>
+              <div id="memoryCountBadge" class="badge badge-muted">0 memories</div>
+            </div>
+            <div id="memoryResults" class="memory-results empty-state">
+              No memory recall run yet.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Resolution feedback</h2>
+                <p class="panel-sub">Record the verified outcome. CIPHER retains it in Hindsight so future investigations learn.</p>
+              </div>
+            </div>
+            <form id="feedbackForm" class="form">
+              <input type="hidden" name="investigation_id" id="feedbackInvestigationId" />
+              <div class="form-grid">
+                <label class="field">
+                  <span>Outcome <span class="req">*</span></span>
+                  <select name="outcome" required>
+                    <option value="">Select outcomeâ€¦</option>
+                    <option value="worked">Worked (verified)</option>
+                    <option value="failed">Failed</option>
+                    <option value="partial">Partially worked</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Linked investigation</span>
+                  <input type="text" id="feedbackInvestigationLabel" placeholder="Run an investigation first (optional)" readonly />
+                </label>
+              </div>
+              <label class="field">
+                <span>Verified root cause <span class="req">*</span></span>
+                <textarea name="root_cause" required rows="2" placeholder="What was the actual root cause?"></textarea>
+              </label>
+              <label class="field">
+                <span>Fix applied <span class="req">*</span></span>
+                <textarea name="fix_applied" required rows="2" placeholder="What fix was applied? Include rollback/config/code changes."></textarea>
+              </label>
+              <label class="field">
+                <span>Investigation steps taken</span>
+                <textarea name="investigation_steps" rows="3" placeholder="What did engineers check?"></textarea>
+              </label>
+              <label class="field">
+                <span>Notes / evidence</span>
+                <textarea name="notes" rows="2" placeholder="Links to dashboards, commits, or verification notes (avoid secrets)."></textarea>
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submitFeedbackBtn">Save outcome & retain learning</button>
+                <span class="form-hint">Only verified outcomes should be marked â€œWorkedâ€.</span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="view hidden" id="view-history">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Incident history</h2>
+              <p class="panel-sub">Local incident record with investigation and feedback history. Memory retrieval comes from Hindsight.</p>
+            </div>
+            <div class="filters">
+              <input type="text" id="historySearch" class="input" placeholder="Search title, service, IDâ€¦" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>ID</th><th>Title</th><th>Service</th><th>Severity</th><th>Status</th><th>Created</th><th>Label</th><th></th></tr></thead>
+              <tbody id="historyBody">
+                <tr><td colspan="8" class="empty">Loadingâ€¦</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="view hidden" id="view-analytics">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Worked fixes</div>
+            <div class="stat-value good" id="anWorked">â€”</div>
+            <div class="stat-meta">Verified successful outcomes</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Failed fixes</div>
+            <div class="stat-value bad" id="anFailed">â€”</div>
+            <div class="stat-meta">Negative signals (important to remember)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Partial fixes</div>
+            <div class="stat-value warn" id="anPartial">â€”</div>
+            <div class="stat-meta">Needs follow-up</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Synthetic records</div>
+            <div class="stat-value" id="anSynthetic">â€”</div>
+            <div class="stat-meta">Demo data labeled synthetic</div>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Recurring root causes</h2>
+                <p class="panel-sub">Based on verified feedback recorded in CIPHER.</p>
+              </div>
+            </div>
+            <div id="rootCauseList" class="bar-list empty-state">No verified root causes yet.</div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Incidents by service</h2>
+                <p class="panel-sub">Where incidents are concentrated.</p>
+              </div>
+            </div>
+            <div id="serviceList" class="bar-list empty-state">No incidents yet.</div>
+          </div>
+        </div>
+
+      </section>
+      <!-- ORGANIZATIONAL MEMORY -->
+      <section class="view hidden" id="view-memory">
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header"><div><h2>Store organizational knowledge</h2><p class="panel-sub">Retain decisions, runbooks, and lessons in real Hindsight with provenance.</p></div></div>
+            <form id="knowledgeForm" class="form">
+              <div class="form-grid">
+                <label class="field"><span>Title <span class="req">*</span></span><input name="title" required minlength="3" maxlength="200" placeholder="e.g. Rollback procedure for checkout-service" /></label>
+                <label class="field"><span>Category</span><select name="category"><option value="decision">Decision</option><option value="policy">Policy</option><option value="runbook">Runbook</option><option value="architecture">Architecture</option><option value="lesson">Lesson</option><option value="other" selected>Other</option></select></label>
+                <label class="field"><span>Source <span class="req">*</span></span><input name="source" required minlength="2" maxlength="200" placeholder="e.g. postmortem doc / team lead / ticket #123" /></label>
+                <label class="field field-check"><span>Data label</span><label class="checkbox"><input type="checkbox" name="synthetic" /> <span>Mark as synthetic/demo data</span></label></label>
+              </div>
+              <label class="field"><span>Tags (comma separated)</span><input name="tags" placeholder="checkout, deployment, rollback" /></label>
+              <label class="field"><span>Content <span class="req">*</span></span><textarea name="content" required minlength="10" rows="6" placeholder="What was decided/learned? Include context and evidence."></textarea></label>
+              <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveKnowledgeBtn">Save & retain in Hindsight</button><span class="form-hint">Duplicates (same title/source/content) are skipped locally.</span></div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div><h2>Knowledge records</h2><p class="panel-sub">Local records with provenance; memory retrieval uses Hindsight.</p></div></div>
+            <div id="knowledgeList" class="memory-results empty-state">No knowledge records yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI ASSISTANT / ASK KNOWLEDGE -->
+      <section class="view hidden" id="view-assistant">
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header"><div><h2>Ask organizational memory</h2><p class="panel-sub">Real Hindsight recall + Groq reasoning. Answers include evidence and uncertainty.</p></div></div>
+            <form id="askForm" class="form">
+              <label class="field"><span>Question <span class="req">*</span></span><textarea id="askQuestion" required minlength="3" rows="4" placeholder="e.g. What caused checkout 500s before and what fix was verified?"></textarea></label>
+              <div class="form-row">
+                <label class="field"><span>Memory budget</span><select id="askBudget"><option value="low">Low</option><option value="mid" selected>Mid</option><option value="high">High</option></select></label>
+                <label class="field"><span>Max tokens</span><input type="number" id="askMaxTokens" min="256" max="8192" value="2048" /></label>
+              </div>
+              <div class="form-actions"><button type="submit" class="btn btn-primary" id="askBtn">Ask with memory</button><span class="form-hint">If Hindsight/Groq is unavailable, the UI shows the real error.</span></div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div><h2>Answer</h2><p class="panel-sub">Grounded in retrieved memories; no invented facts.</p></div><div id="askBadge" class="badge badge-muted">No question yet</div></div>
+            <div id="askAnswer" class="investigation-result empty-state">Ask a question to see an evidence-backed answer.</div>
+          </div>
+        </div>
+        <div class="panel"><div class="panel-header"><div><h2>Retrieved evidence</h2><p class="panel-sub">Actual Hindsight recall results used for the answer.</p></div><div id="askEvidenceCount" class="badge badge-muted">0 memories</div></div><div id="askEvidence" class="memory-results empty-state">No recall yet.</div></div>
+      </section>
+
+      <!-- MEETINGS -->
+      <section class="view hidden" id="view-meetings">
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header"><div><h2>Meeting intelligence</h2><p class="panel-sub">Paste notes/transcript, generate summary/decisions/actions with Groq, retain to Hindsight.</p></div></div>
+            <form id="meetingForm" class="form">
+              <div class="form-grid">
+                <label class="field"><span>Title <span class="req">*</span></span><input name="title" required minlength="3" maxlength="200" placeholder="Incident postmortem / planning meeting" /></label>
+                <label class="field"><span>Date</span><input name="meeting_date" placeholder="YYYY-MM-DD (optional)" /></label>
+                <label class="field"><span>Participants (comma separated)</span><input name="participants" placeholder="Alice, Bob" /></label>
+                <label class="field"><span>Source</span><input name="source" value="manual_entry" /></label>
+              </div>
+              <label class="field"><span>Notes / transcript <span class="req">*</span></span><textarea name="notes" required minlength="10" rows="8" placeholder="Paste meeting notes here..."></textarea></label>
+              <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveMeetingBtn">Save meeting</button><span class="form-hint">After saving, click Analyze to extract summary/decisions/actions and retain in Hindsight.</span></div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div><h2>Meetings</h2><p class="panel-sub">Saved meeting records and AI-extracted outcomes.</p></div></div>
+            <div id="meetingsList" class="memory-results empty-state">No meetings yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROJECTS -->
+      <section class="view hidden" id="view-projects">
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header"><div><h2>Projects</h2><p class="panel-sub">Track milestones, decisions, blockers, and status updates; retain updates in Hindsight.</p></div></div>
+            <form id="projectForm" class="form">
+              <div class="form-grid">
+                <label class="field"><span>Name <span class="req">*</span></span><input name="name" required minlength="2" maxlength="160" placeholder="Project name" /></label>
+                <label class="field"><span>Owner</span><input name="owner" placeholder="Owner (optional)" /></label>
+                <label class="field"><span>Status</span><select name="status"><option value="planned">Planned</option><option value="active" selected>Active</option><option value="blocked">Blocked</option><option value="completed">Completed</option></select></label>
+                <label class="field field-check"><span>Data label</span><label class="checkbox"><input type="checkbox" name="synthetic" /> <span>Synthetic/demo</span></label></label>
+              </div>
+              <label class="field"><span>Description</span><textarea name="description" rows="3" placeholder="Project goal/context"></textarea></label>
+              <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveProjectBtn">Create project</button></div>
+            </form>
+            <div class="divider"></div>
+            <form id="projectUpdateForm" class="form">
+              <label class="field"><span>Project</span><select id="projectUpdateSelect"><option value="">Select a project...</option></select></label>
+              <div class="form-grid">
+                <label class="field"><span>Update type</span><select name="kind"><option value="milestone">Milestone</option><option value="decision">Decision</option><option value="blocker">Blocker</option><option value="status_update">Status update</option><option value="note" selected>Note</option></select></label>
+                <label class="field"><span>Source</span><input name="source" value="manual_entry" /></label>
+              </div>
+              <label class="field"><span>Title <span class="req">*</span></span><input name="title" required minlength="3" /></label>
+              <label class="field"><span>Content <span class="req">*</span></span><textarea name="content" required minlength="3" rows="3"></textarea></label>
+              <div class="form-actions"><button type="submit" class="btn btn-secondary" id="saveProjectUpdateBtn">Add update & retain</button></div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div><h2>Project records & Q&A</h2><p class="panel-sub">Ask evidence-backed questions about a selected project.</p></div></div>
+            <label class="field"><span>Selected project</span><select id="projectSelect"><option value="">Select a project...</option></select></label>
+            <div id="projectDetails" class="incident-details empty-state">Select a project to see details.</div>
+            <div class="divider"></div>
+            <form id="projectAskForm" class="form">
+              <label class="field"><span>Question</span><textarea id="projectQuestion" rows="3" placeholder="What is blocking this project?"></textarea></label>
+              <div class="form-actions"><button type="submit" class="btn btn-primary" id="projectAskBtn">Ask project question</button></div>
+            </form>
+            <div id="projectAnswer" class="investigation-result empty-state" style="margin-top:12px">No project question asked yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KNOWLEDGE HUB -->
+      <section class="view hidden" id="view-knowledge">
+        <div class="panel">
+          <div class="panel-header"><div><h2>Knowledge Hub</h2><p class="panel-sub">Unified view of stored organizational knowledge, meetings, and project updates.</p></div></div>
+          <div id="knowledgeHub" class="memory-results empty-state">No records yet.</div>
+        </div>
+      </section>
+
+      <!-- PROACTIVE INTELLIGENCE -->
+      <section class="view hidden" id="view-proactive">
+        <div class="panel">
+          <div class="panel-header"><div><h2>Proactive intelligence</h2><p class="panel-sub">Signals derived from actual stored records. Every warning includes source evidence.</p></div><button class="btn btn-secondary btn-sm" id="refreshProactiveBtn">Refresh signals</button></div>
+          <div id="proactiveSignals" class="memory-results empty-state">No signals loaded.</div>
+        </div>
+      </section>
+
+      <!-- SECURITY -->
+      <section class="view hidden" id="view-security">
+        <div class="panel">
+          <div class="panel-header"><div><h2>Security & administration</h2><p class="panel-sub">Honest status: this demo does not implement full auth/RBAC. No secrets are exposed.</p></div></div>
+          <div class="card-list">
+            <div class="rec-card"><h4>Authentication / RBAC</h4><p><span class="badge badge-warn">Not implemented</span> No login or role enforcement is enabled in this local demo. Do not treat this as production access control.</p></div>
+            <div class="rec-card"><h4>Secrets handling</h4><p><span class="badge badge-ok">Implemented</span> API keys are loaded from environment/.env on backend only; .env is gitignored; frontend contains no secrets.</p></div>
+            <div class="rec-card"><h4>Input validation</h4><p><span class="badge badge-ok">Implemented</span> FastAPI/Pydantic validate request payloads for incidents, knowledge, meetings, and projects.</p></div>
+            <div class="rec-card"><h4>Integration transparency</h4><p><span class="badge badge-ok">Implemented</span> Hindsight/Groq failures are surfaced as real errors; no fake success states.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTEGRATIONS -->
+      <section class="view hidden" id="view-integrations">
+        <div class="panel">
+          <div class="panel-header"><div><h2>Integrations</h2><p class="panel-sub">Real integration status from backend config/health checks.</p></div></div>
+          <div class="card-list">
+            <div class="rec-card"><h4>Hindsight Cloud (memory)</h4><p id="integrationHindsight">Checking...</p></div>
+            <div class="rec-card"><h4>Groq (reasoning)</h4><p id="integrationGroq">Checking...</p></div>
+            <div class="rec-card"><h4>Other connectors</h4><p><span class="badge badge-muted">Not connected</span> Slack/Jira/GitHub/Calendar connectors are not implemented in this demo. No fake sync status is shown.</p></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+﻿# Secrets / env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local runtime data (optional to keep; contains synthetic/demo records)
+# data/incidents.json
+
+# Logs
+*.log
+
+# Local data and backups
+data/
+backups/
+*.bak
+
+# Temporary files
+_tmp_view.txt
+
+# Editor and manual backup copies
+*.backup
+*.before-*
