@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="reference-final.css" />
   </head>
   <body>
+    <div class="background-emblem" aria-hidden="true"><span class="emblem-mark">C</span><span class="emblem-word">CIPHER</span></div>
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand"><span class="brand-mark">C</span><span>CIPHER</span><span class="beta">SECURITY OS</span></div>
@@ -46,6 +47,13 @@
         </div>
       </main>
     </div>
+    <section class="command-bar" aria-label="Workmind command bar">
+      <button class="command-agent" type="button"><span class="agent-logo">◈</span><span>Codex</span><span class="command-chevron">⌄</span></button>
+      <input id="commandComposer" class="command-composer" placeholder="Analyze INC-2841 and suggest a response plan with mitigation steps." />
+      <button class="command-model" type="button">GPT-5.6-Codex <span>⌄</span></button>
+      <button class="command-attach" type="button" aria-label="Attach evidence">⌕</button>
+      <button id="commandSend" class="command-send" type="button" aria-label="Send command">➤</button>
+    </section>
     <div class="command-backdrop" id="commandBackdrop"></div>
     <section class="command-palette" id="commandPalette" aria-label="Global search">
       <div class="command-search"><span>⌕</span><input id="commandInput" placeholder="Search Workmind, incidents, memories..."/><kbd>ESC</kbd></div>

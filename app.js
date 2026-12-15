@@ -58,3 +58,8 @@ backdrop.addEventListener('click', closeDrawer);
 document.querySelector('#resolveIncident').addEventListener('click', () => { closeDrawer(); showToast('Resolution checklist created'); });
 document.querySelector('#escalateIncident').addEventListener('click', () => showToast('Incident escalated to security leadership'));
 document.querySelectorAll('.action-list button').forEach((button) => button.addEventListener('click', () => showToast(`${button.querySelector('b').textContent} task created`)));
+const commandComposer = document.querySelector('#commandComposer');
+const commandSend = document.querySelector('#commandSend');
+const sendCommand = () => { if (commandComposer.value.trim()) { showToast('Workmind is analyzing the incident…'); commandComposer.value = ''; } };
+commandSend.addEventListener('click', sendCommand);
+commandComposer.addEventListener('keydown', (event) => { if (event.key === 'Enter') sendCommand(); });
