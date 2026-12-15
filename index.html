@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Workmind — Incident Response Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="drawer.css" />
+    <link rel="stylesheet" href="command.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">W</span><span>workmind</span><span class="beta">AI</span></div>
+        <div class="workspace-switcher"><span class="workspace-dot"></span><span><small>WORKSPACE</small><strong>Northstar Security</strong></span><span class="chevron">⌄</span></div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <p class="nav-label">COMMAND CENTER</p>
+          <button class="nav-item active" data-view="overview"><span class="nav-icon">◈</span>Overview<span class="nav-count">01</span></button>
+          <button class="nav-item" data-view="incidents"><span class="nav-icon">⊙</span>Incidents<span class="nav-count alert">04</span></button>
+          <button class="nav-item" data-view="projects"><span class="nav-icon">⌁</span>Projects</button>
+          <button class="nav-item" data-view="memory"><span class="nav-icon">◌</span>Memory &amp; Graph</button>
+          <button class="nav-item" data-view="meetings"><span class="nav-icon">◷</span>Meetings</button>
+          <p class="nav-label second">INTELLIGENCE</p>
+          <button class="nav-item" data-view="copilot"><span class="nav-icon">✦</span>AI Copilot</button>
+          <button class="nav-item" data-view="knowledge"><span class="nav-icon">▱</span>Knowledge base</button>
+          <button class="nav-item" data-view="analytics"><span class="nav-icon">◒</span>Analytics</button>
+        </nav>
+        <div class="sidebar-bottom"><div class="security-status"><span class="pulse"></span><span><strong>All systems secure</strong><small>Last scan 2m ago</small></span></div><button class="icon-button" aria-label="Settings">⚙</button><div class="profile"><div class="avatar">AR</div><span><strong>Alex Rivera</strong><small>Incident commander</small></span><span class="chevron">⌄</span></div></div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar"><div class="breadcrumb"><span>Workspace</span><b>/</b><span class="current">Incident response</span></div><div class="top-actions"><button class="search"><span>⌕</span> Search anything <kbd>⌘ K</kbd></button><button class="icon-button notification">♢<i></i></button><button class="help">?</button></div></header>
+        <div class="page-content">
+          <section class="page-heading"><div><div class="eyebrow"><span class="live-dot"></span> LIVE OPERATIONS <span class="mono">· 16 DEC 2026 / 09:41 UTC</span></div><h1>Good morning, Alex<span class="accent">.</span></h1><p>Here’s what needs your attention across the organization.</p></div><button class="primary-button" id="newIncident"><span>＋</span> Declare incident</button></section>
+
+          <section class="signal-grid"><article class="signal-card critical"><div class="card-top"><span class="card-label">ACTIVE INCIDENTS</span><span class="status-pill red">● P1 ACTIVE</span></div><div class="signal-number">04</div><div class="signal-footer"><span><b>1 critical</b> requires attention</span><span class="trend-down">↗ +2 today</span></div></article><article class="signal-card"><div class="card-top"><span class="card-label">MEAN TIME TO RESPOND</span><span class="sparkline">⌁</span></div><div class="signal-number">08<span class="unit">m 42s</span></div><div class="signal-footer"><span>Target under 15m</span><span class="trend-up">↓ 18% this week</span></div></article><article class="signal-card"><div class="card-top"><span class="card-label">OPEN ACTION ITEMS</span><span class="status-pill amber">● 07 DUE SOON</span></div><div class="signal-number">23</div><div class="signal-footer"><span>Across 6 projects</span><span>View all <b>→</b></span></div></article><article class="signal-card ai-signal"><div class="card-top"><span class="card-label">AI READINESS SCORE</span><span class="sparkle">✦</span></div><div class="score-row"><div class="signal-number">92<span class="unit">%</span></div><div class="score-ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="progress" cx="20" cy="20" r="16"/></svg></div></div><div class="signal-footer"><span>Memory is up to date</span><span class="trend-up">↑ 6 pts</span></div></article></section>
+
+          <section class="dashboard-grid"><div class="left-column"><article class="panel incident-panel"><div class="panel-heading"><div><span class="eyebrow small">NEEDS ATTENTION</span><h2>Incident command</h2></div><div class="tabs"><button class="tab active" data-filter="all">All <span>4</span></button><button class="tab" data-filter="critical">Critical <span>1</span></button><button class="tab" data-filter="mine">Assigned to me <span>2</span></button></div></div><div class="incident-list" id="incidentList"><button class="incident-row selected" data-severity="critical"><span class="severity-bar critical-bar"></span><span class="incident-main"><span class="incident-title"><b>INC-2841</b> — Suspicious OAuth activity</span><span class="incident-meta"><span class="status-pill red">P1 · INVESTIGATING</span><span>Identity platform</span><span>·</span><span>Opened 18m ago</span></span></span><span class="owner-stack"><span class="mini-avatar purple">NK</span><span class="mini-avatar orange">AR</span><span class="mini-avatar more">+2</span></span><span class="row-arrow">↗</span></button><button class="incident-row" data-severity="high"><span class="severity-bar high-bar"></span><span class="incident-main"><span class="incident-title"><b>INC-2839</b> — API latency in EU-West</span><span class="incident-meta"><span class="status-pill orange">P2 · MITIGATING</span><span>Payments API</span><span>·</span><span>Opened 42m ago</span></span></span><span class="owner-stack"><span class="mini-avatar blue">JM</span><span class="mini-avatar more">+1</span></span><span class="row-arrow">↗</span></button><button class="incident-row" data-severity="medium"><span class="severity-bar medium-bar"></span><span class="incident-main"><span class="incident-title"><b>INC-2837</b> — Failed backup snapshots</span><span class="incident-meta"><span class="status-pill yellow">P3 · MONITORING</span><span>Data infrastructure</span><span>·</span><span>Opened 2h ago</span></span></span><span class="owner-stack"><span class="mini-avatar green">TS</span></span><span class="row-arrow">↗</span></button><button class="incident-row" data-severity="medium"><span class="severity-bar medium-bar"></span><span class="incident-main"><span class="incident-title"><b>INC-2832</b> — Unusual data egress detected</span><span class="incident-meta"><span class="status-pill yellow">P3 · TRIAGE</span><span>Analytics workspace</span><span>·</span><span>Opened 3h ago</span></span></span><span class="owner-stack"><span class="mini-avatar pink">KL</span></span><span class="row-arrow">↗</span></button></div><button class="panel-footer-link" id="viewIncidents">View incident queue <span>→</span></button></article>
+            <article class="panel timeline-panel"><div class="panel-heading"><div><span class="eyebrow small">LIVE SIGNAL</span><h2>Response timeline</h2></div><button class="ghost-button">Last 24 hours <span>⌄</span></button></div><div class="timeline"><div class="timeline-item"><span class="timeline-dot red-dot"></span><span class="timeline-time">09:38</span><span class="timeline-copy"><b>New evidence attached to INC-2841</b><small>Google Workspace · OAuth token anomaly</small></span><span class="timeline-tag">AI DETECTED</span></div><div class="timeline-item"><span class="timeline-dot amber-dot"></span><span class="timeline-time">09:22</span><span class="timeline-copy"><b>Action item is approaching deadline</b><small>Rotate service account keys · Due in 42m</small></span><span class="timeline-tag">REMINDER</span></div><div class="timeline-item"><span class="timeline-dot muted-dot"></span><span class="timeline-time">08:56</span><span class="timeline-copy"><b>Incident status changed to mitigating</b><small>INC-2839 · Jamie Morrison</small></span><span class="timeline-tag">ACTIVITY</span></div></div></article></div>
+            <aside class="right-column"><article class="panel copilot-panel"><div class="copilot-header"><div class="copilot-avatar">✦</div><div><span class="eyebrow small">WORKMIND COPILOT</span><h2>Response briefing</h2></div><span class="online-label"><i></i> Online</span></div><div class="briefing"><p>“I’ve reviewed the latest signals. <strong>INC-2841</strong> is the highest priority — there’s a 78% match to last quarter’s token theft pattern.”</p><div class="briefing-source"><span class="source-icon">◌</span><span><b>Based on 14 memories</b><small>Last refreshed 2 min ago</small></span><button>↗</button></div></div><div class="copilot-suggestions"><span>Suggested next steps</span><button>Revoke sessions <b>→</b></button><button>Notify identity team <b>→</b></button><button>Draft incident update <b>→</b></button></div><div class="chat-input"><input id="chatInput" placeholder="Ask Workmind anything..."/><button id="sendChat">↑</button></div></article><article class="panel memory-card"><div class="panel-heading"><div><span class="eyebrow small">MEMORY GRAPH</span><h2>What Workmind knows</h2></div><button class="more-button">•••</button></div><div class="graph"><span class="graph-line line-one"></span><span class="graph-line line-two"></span><span class="graph-line line-three"></span><span class="node node-main">INC-2841</span><span class="node node-a">OAuth</span><span class="node node-b">Identity</span><span class="node node-c">Q3 pattern</span><span class="node node-d">MFA bypass</span></div><div class="memory-footer"><span><i class="green-dot"></i> 14 connected memories</span><button>Open graph →</button></div></article></aside></section>
+        </div>
+      </main>
+    </div>
+    <div class="command-backdrop" id="commandBackdrop"></div>
+    <section class="command-palette" id="commandPalette" aria-label="Global search">
+      <div class="command-search"><span>⌕</span><input id="commandInput" placeholder="Search Workmind, incidents, memories..."/><kbd>ESC</kbd></div>
+      <div class="command-results" id="commandResults">
+        <p class="command-label">QUICK ACCESS</p>
+        <button class="command-result" data-command="incidents"><span class="result-icon red-icon">⊙</span><span><b>Incident queue</b><small>View active incidents and response status</small></span><kbd>↵</kbd></button>
+        <button class="command-result" data-command="memory"><span class="result-icon purple-icon">◌</span><span><b>Memory &amp; knowledge graph</b><small>Recall evidence, decisions, and relationships</small></span><kbd>↵</kbd></button>
+        <button class="command-result" data-command="copilot"><span class="result-icon dark-icon">✦</span><span><b>Ask AI Copilot</b><small>Context-aware recommendations and drafting</small></span><kbd>↵</kbd></button>
+        <p class="command-label lower">WORKMIND MODULES</p>
+        <div class="module-chips"><button data-command="projects">Projects</button><button data-command="meetings">Meetings</button><button data-command="knowledge">Knowledge base</button><button data-command="analytics">Analytics</button><button data-command="privacy">Security &amp; privacy</button></div>
+      </div>
+    </section>
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="incident-drawer" id="incidentDrawer" aria-label="Incident details">
+      <div class="drawer-top"><span class="eyebrow small">INCIDENT DETAIL</span><button class="close-drawer" id="closeDrawer">×</button></div>
+      <div class="drawer-identity"><span class="drawer-severity"></span><div><span class="drawer-id" id="drawerId">INC-2841</span><h2 id="drawerTitle">Suspicious OAuth activity</h2></div><span class="status-pill red">P1</span></div>
+      <div class="drawer-status"><span class="status-pill red">INVESTIGATING</span><span>Opened 18 minutes ago</span><span>·</span><span>Identity platform</span></div>
+      <div class="drawer-block"><div class="drawer-label">AI ASSESSMENT <span>✦ 92% confidence</span></div><p id="drawerAssessment">This incident matches a known token theft pattern from Q3. Three unfamiliar sessions were created within 90 seconds of an OAuth consent event.</p><button class="evidence-link">View 14 supporting memories <span>↗</span></button></div>
+      <div class="drawer-block"><div class="drawer-label">RECOMMENDED RESPONSE</div><div class="action-list"><button><span class="action-number">01</span><span><b>Revoke active sessions</b><small>8 sessions · Identity platform</small></span><span>→</span></button><button><span class="action-number">02</span><span><b>Rotate OAuth credentials</b><small>Owner: Identity team</small></span><span>→</span></button><button><span class="action-number">03</span><span><b>Notify affected users</b><small>Draft ready for review</small></span><span>→</span></button></div></div>
+      <div class="drawer-block"><div class="drawer-label">OWNERS <span>+ Add</span></div><div class="drawer-owners"><span class="mini-avatar purple">NK</span><span class="mini-avatar orange">AR</span><span><b>Nina Kim</b> · Alex Rivera</span></div></div>
+      <div class="drawer-footer"><button class="secondary-button" id="resolveIncident">Resolve incident</button><button class="primary-button" id="escalateIncident">Escalate ↗</button></div>
+    </aside>
+    <div class="toast" id="toast">Incident declaration flow opened <span>×</span></div>
+    <script src="app.js"></script>
+  </body>
+</html>
