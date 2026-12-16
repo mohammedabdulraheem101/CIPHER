@@ -11,7 +11,8 @@
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -22,49 +23,64 @@
         </div>
         <div>
           <div class="brand-name">CIPHER</div>
-          <div class="brand-sub">Incident Intelligence</div>
+          <div class="brand-sub">Organizational Intelligence</div>
         </div>
       </div>
+
+      <button class="btn-new-chat" id="newChatBtn" type="button">
+        <span>+</span> New Chat
+      </button>
+
       <nav class="nav" aria-label="Main navigation">
         <div class="nav-group">
-          <p class="nav-section-label">Command center</p>
-          <button class="nav-item active" data-view="overview"><span class="nav-icon">O</span> Overview</button>
+          <p class="nav-section-label">Workspace</p>
+          <button class="nav-item active" data-view="assistant"><span class="nav-icon">A</span> AI Assistant</button>
+          <button class="nav-item" data-view="overview"><span class="nav-icon">O</span> Overview</button>
+          <button class="nav-item" data-view="history"><span class="nav-icon">H</span> Incidents</button>
           <button class="nav-item" data-view="submit"><span class="nav-icon">+</span> New Incident</button>
-          <button class="nav-item" data-view="investigate"><span class="nav-icon">I</span> Investigate</button>
-          <button class="nav-item" data-view="history"><span class="nav-icon">H</span> Incident history</button>
+          <button class="nav-item" data-view="investigate"><span class="nav-icon">I</span> Investigations</button>
         </div>
         <div class="nav-group">
-          <p class="nav-section-label">Organizational knowledge</p>
-          <button class="nav-item" data-view="memory"><span class="nav-icon">M</span> Organizational memory</button>
-          <button class="nav-item" data-view="assistant"><span class="nav-icon">A</span> AI assistant</button>
+          <p class="nav-section-label">Organizational Memory</p>
+          <button class="nav-item" data-view="memory"><span class="nav-icon">M</span> Organizational Memory</button>
+          <button class="nav-item" data-view="knowledge"><span class="nav-icon">K</span> Knowledge Base</button>
           <button class="nav-item" data-view="meetings"><span class="nav-icon">G</span> Meetings</button>
           <button class="nav-item" data-view="projects"><span class="nav-icon">P</span> Projects</button>
-          <button class="nav-item" data-view="knowledge"><span class="nav-icon">K</span> Knowledge hub</button>
         </div>
         <div class="nav-group">
-          <p class="nav-section-label">Intelligence &amp; system</p>
-          <button class="nav-item" data-view="proactive"><span class="nav-icon">!</span> Proactive intelligence</button>
+          <p class="nav-section-label">Intelligence &amp; System</p>
           <button class="nav-item" data-view="analytics"><span class="nav-icon">D</span> Analytics</button>
-          <button class="nav-item" data-view="security"><span class="nav-icon">S</span> Security</button>
+          <button class="nav-item" data-view="proactive"><span class="nav-icon">!</span> Proactive Intelligence</button>
+          <button class="nav-item" data-view="security"><span class="nav-icon">S</span> Settings</button>
           <button class="nav-item" data-view="integrations"><span class="nav-icon">X</span> Integrations</button>
         </div>
       </nav>
+
+      <div class="chat-history-panel">
+        <p class="nav-section-label">Recent Conversations</p>
+        <div id="chatHistoryList" class="chat-history-list">
+          <div class="chat-history-empty">No conversations yet</div>
+        </div>
+      </div>
+
       <div class="sidebar-foot">
         <div class="status-pill" id="systemStatusPill">
           <span class="dot dot-muted" id="systemDot"></span>
           <span id="systemStatusText">Checking system...</span>
         </div>
-        <p class="sidebar-note">Memory: Hindsight Cloud<br/>Reasoning: Groq</p>
-        <p class="sidebar-note muted">Synthetic demo data is labeled in the UI.</p>
+        <p class="sidebar-note">Memory: Hindsight Cloud<br/>Reasoning: Groq · Storage: SQLite</p>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">Experience-Driven AI Incident Intelligence</p>
-          <h1 id="pageTitle">Operations Overview</h1>
-          <p class="page-sub" id="pageSub">Monitor incidents, retrieve past experience, and ground recommendations in real memory.</p>
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Toggle navigation">&#9776;</button>
+          <div>
+            <p class="eyebrow">Experience-Driven AI Organizational Intelligence</p>
+            <h1 id="pageTitle">CIPHER AI Assistant</h1>
+            <p class="page-sub" id="pageSub">Investigate incidents, recall organizational memory, and query live CIPHER data.</p>
+          </div>
         </div>
         <div class="topbar-actions">
           <button class="btn btn-secondary" id="refreshBtn" title="Refresh data">Refresh</button>
@@ -75,7 +91,7 @@
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
       <!-- OVERVIEW -->
-      <section class="view" id="view-overview">
+      <section class="view hidden" id="view-overview">
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-label">Total incidents</div>
@@ -221,8 +237,9 @@
                 </label>
               </div>
               <div class="form-actions wrap">
-                <button class="btn btn-primary" id="runInvestigationBtn">Investigate with memory</button>
-                <button class="btn btn-secondary" id="runNoMemoryBtn">Run without memory (comparison)</button>
+                <button class="btn btn-primary" id="runAutonomousBtn">Run autonomous agent</button>
+                <button class="btn btn-secondary" id="runInvestigationBtn">Investigate with memory</button>
+                <button class="btn btn-ghost" id="runNoMemoryBtn">Run without memory</button>
                 <button class="btn btn-ghost" id="runEvalBtn">Run A/B evaluation</button>
               </div>
               <p class="form-hint">Comparison mode is for evaluation only. It shows how recommendations differ when Hindsight memory is disabled.</p>
@@ -266,7 +283,7 @@
             <div class="panel-header">
               <div>
                 <h2>Resolution feedback</h2>
-                <p class="panel-sub">Record the verified outcome. CIPHER retains it in Hindsight so future investigations learn.</p>
+                <p class="panel-sub">Record the engineer-reported outcome. Add explicit verification details before CIPHER treats a cause or fix as verified.</p>
               </div>
             </div>
             <form id="feedbackForm" class="form">
@@ -276,7 +293,7 @@
                   <span>Outcome <span class="req">*</span></span>
                   <select name="outcome" required>
                     <option value="">Select outcome...</option>
-                    <option value="worked">Worked (verified)</option>
+                    <option value="worked">Worked (reported)</option>
                     <option value="failed">Failed</option>
                     <option value="partial">Partially worked</option>
                   </select>
@@ -287,13 +304,23 @@
                 </label>
               </div>
               <label class="field">
-                <span>Verified root cause <span class="req">*</span></span>
+                <span>Root-cause claim <span class="req">*</span></span>
                 <textarea name="root_cause" required rows="2" placeholder="What was the actual root cause?"></textarea>
               </label>
               <label class="field">
                 <span>Fix applied <span class="req">*</span></span>
                 <textarea name="fix_applied" required rows="2" placeholder="What fix was applied? Include rollback/config/code changes."></textarea>
               </label>
+              <div class="form-grid">
+                <label class="field">
+                  <span>Verified root cause (optional)</span>
+                  <textarea name="verified_root_cause" rows="2" placeholder="Enter only when explicitly verified."></textarea>
+                </label>
+                <label class="field">
+                  <span>Verified fix (optional)</span>
+                  <textarea name="verified_fix" rows="2" placeholder="Required to mark a reported worked fix as verified."></textarea>
+                </label>
+              </div>
               <label class="field">
                 <span>Investigation steps taken</span>
                 <textarea name="investigation_steps" rows="3" placeholder="What did engineers check?"></textarea>
@@ -304,7 +331,7 @@
               </label>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="submitFeedbackBtn">Save outcome & retain learning</button>
-                <span class="form-hint">Only verified outcomes should be marked "Worked".</span>
+                <span class="form-hint">Reported outcomes are not formal verification. A verified fix can be supplied only when the outcome is "Worked".</span>
               </div>
             </form>
           </div>
@@ -405,26 +432,80 @@
         </div>
       </section>
 
-      <!-- AI ASSISTANT / ASK KNOWLEDGE -->
-      <section class="view hidden" id="view-assistant">
-        <div class="panel-grid">
-          <div class="panel">
-            <div class="panel-header"><div><h2>Ask organizational memory</h2><p class="panel-sub">Real Hindsight recall + Groq reasoning. Answers include evidence and uncertainty.</p></div></div>
-            <form id="askForm" class="form">
-              <label class="field"><span>Question <span class="req">*</span></span><textarea id="askQuestion" required minlength="3" rows="4" placeholder="e.g. What caused checkout 500s before and what fix was verified?"></textarea></label>
-              <div class="form-row">
-                <label class="field"><span>Memory budget</span><select id="askBudget"><option value="low">Low</option><option value="mid" selected>Mid</option><option value="high">High</option></select></label>
-                <label class="field"><span>Max tokens</span><input type="number" id="askMaxTokens" min="256" max="8192" value="2048" /></label>
+      <!-- AI ASSISTANT (DEFAULT LANDING VIEW) -->
+      <section class="view" id="view-assistant">
+        <div class="chat-shell">
+          <div class="chat-scroll" id="chatScroll">
+            <div class="chat-welcome" id="chatWelcome">
+              <div class="chat-welcome-badge">CIPHER AI · Groq + Hindsight Cloud + SQLite</div>
+              <h2>Welcome to CIPHER. Your organizational intelligence assistant.</h2>
+              <p class="chat-welcome-sub">
+                Ask questions about incidents, recall verified fixes from Hindsight Cloud, inspect meetings and projects,
+                or launch an autonomous incident investigation grounded in real organizational evidence.
+              </p>
+              <div class="prompt-grid">
+                <button type="button" class="prompt-card" data-prompt="Investigate an incident">
+                  <strong>Investigate an incident</strong>
+                  <span>Run an evidence-backed root-cause investigation</span>
+                </button>
+                <button type="button" class="prompt-card" data-prompt="Find similar past incidents and verified fixes from organizational memory.">
+                  <strong>Find similar past incidents</strong>
+                  <span>Recall matching incidents &amp; outcomes from Hindsight</span>
+                </button>
+                <button type="button" class="prompt-card" data-prompt="Recall organizational knowledge, runbooks, and engineering decisions stored in CIPHER.">
+                  <strong>Recall organizational knowledge</strong>
+                  <span>Search stored runbooks, lessons &amp; decisions</span>
+                </button>
+                <button type="button" class="prompt-card" data-prompt="Summarize recent incidents, their statuses, and any verified root causes.">
+                  <strong>Summarize recent incidents</strong>
+                  <span>Live overview of open and resolved incidents</span>
+                </button>
+                <button type="button" class="prompt-card" data-prompt="Identify recurring problems, blocked projects, and unresolved action items across CIPHER.">
+                  <strong>Identify recurring problems</strong>
+                  <span>Surface proactive signals &amp; repeated failures</span>
+                </button>
+                <button type="button" class="prompt-card" data-prompt="Generate evidence-based recommendations to reduce recurring failures based on our incident history.">
+                  <strong>Generate recommendations</strong>
+                  <span>Actionable next steps grounded in past outcomes</span>
+                </button>
               </div>
-              <div class="form-actions"><button type="submit" class="btn btn-primary" id="askBtn">Ask with memory</button><span class="form-hint">If Hindsight/Groq is unavailable, the UI shows the real error.</span></div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+            <div class="chat-thinking hidden" id="chatThinking">
+              <div class="chat-avatar chat-avatar-ai">C</div>
+              <div class="thinking-bubble">
+                <span class="thinking-dots"><span></span><span></span><span></span></span>
+                <span id="chatThinkingText">Querying CIPHER data, Hindsight memory &amp; Groq…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-composer-wrap">
+            <div class="chat-context-bar">
+              <label class="chat-incident-picker">
+                <span>Incident context:</span>
+                <select id="chatIncidentSelect">
+                  <option value="">None (general organizational query)</option>
+                </select>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" id="chatInvestigateBtn" title="Run autonomous agent on selected incident">
+                Investigate selected incident
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="chatNewBtnInline">New conversation</button>
+            </div>
+            <form id="chatForm" class="chat-composer">
+              <textarea
+                id="chatInput"
+                rows="1"
+                maxlength="4000"
+                placeholder="Ask CIPHER anything about incidents, memories, meetings, projects… (Enter to send, Shift+Enter for new line)"
+              ></textarea>
+              <button type="submit" class="btn btn-primary chat-send-btn" id="chatSendBtn">Send</button>
             </form>
           </div>
-          <div class="panel">
-            <div class="panel-header"><div><h2>Answer</h2><p class="panel-sub">Grounded in retrieved memories; no invented facts.</p></div><div id="askBadge" class="badge badge-muted">No question yet</div></div>
-            <div id="askAnswer" class="investigation-result empty-state">Ask a question to see an evidence-backed answer.</div>
-          </div>
         </div>
-        <div class="panel"><div class="panel-header"><div><h2>Retrieved evidence</h2><p class="panel-sub">Actual Hindsight recall results used for the answer.</p></div><div id="askEvidenceCount" class="badge badge-muted">0 memories</div></div><div id="askEvidence" class="memory-results empty-state">No recall yet.</div></div>
       </section>
 
       <!-- MEETINGS -->
