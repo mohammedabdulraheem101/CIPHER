@@ -2,7 +2,7 @@
 
 CIPHER is a dark, premium incident-response command center for security teams. The UI is designed around fast triage: critical incidents, response time, action items, AI readiness, and Workmind Copilot recommendations are visible in one focused workspace.
 
-![CIPHER dashboard motion preview](docs/cipher-motion.svg)
+![CIPHER dashboard motion preview](cipher-motion.svg)
 
 ## UI highlights
 
@@ -42,8 +42,7 @@ The animated preview above is a lightweight SVG asset intended for repository do
 ├── drawer.css             # Incident detail drawer styles
 ├── command.css            # Global search palette styles
 ├── app.js                 # Navigation, filters, drawer, search, and command interactions
-└── docs/
-    └── cipher-motion.svg  # Animated README preview
+└── cipher-motion.svg      # Animated README preview
 ```
 
 ## Run locally
