@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import logging
 from pathlib import Path
@@ -50,7 +50,16 @@ store = IncidentStore(settings.data_file)
 memory = HindsightMemoryService(settings)
 llm = GroqReasoningService(settings)
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+ROOT_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = ROOT_DIR / "frontend"
+_ROOT_STATIC_FILES = {
+    "styles.css",
+    "drawer.css",
+    "command.css",
+    "reference-theme.css",
+    "reference-final.css",
+    "app.js",
+}
 
 
 @app.exception_handler(RuntimeError)
@@ -748,13 +757,36 @@ def _comparison_notes(with_memory: dict[str, Any], without_memory: dict[str, Any
 
 
 # Static frontend (served last so /api routes take precedence)
+if (ROOT_DIR / "docs").exists():
+    app.mount("/docs", StaticFiles(directory=str(ROOT_DIR / "docs")), name="docs")
+
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
 @app.get("/")
 def index():
+    root_index = ROOT_DIR / "index.html"
+    if root_index.exists():
+        return FileResponse(str(root_index))
     index_file = FRONTEND_DIR / "index.html"
     if not index_file.exists():
         return {"message": "CIPHER API is running. Frontend not found."}
     return FileResponse(str(index_file))
+
+
+@app.get("/legacy")
+def legacy_index():
+    index_file = FRONTEND_DIR / "index.html"
+    if not index_file.exists():
+        raise HTTPException(status_code=404, detail="Legacy frontend not found")
+    return FileResponse(str(index_file))
+
+
+@app.get("/{asset_name}")
+def root_ui_asset(asset_name: str):
+    if asset_name in _ROOT_STATIC_FILES:
+        asset_path = ROOT_DIR / asset_name
+        if asset_path.exists():
+            return FileResponse(str(asset_path))
+    raise HTTPException(status_code=404, detail="Not found")

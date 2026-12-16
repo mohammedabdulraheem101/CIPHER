@@ -1,4 +1,4 @@
-﻿"""API tests using FastAPI TestClient with mocked Hindsight/Groq services.
+"""API tests using FastAPI TestClient with mocked Hindsight/Groq services.
 
 These tests do NOT call live Hindsight or Groq. They verify request/response
 contracts, error handling, and the memory workflow wiring.
@@ -353,3 +353,11 @@ def test_served_index_has_plain_new_incident_label(app_client):
     assert b"New Incident" in body
     assert b"&#x74;" not in body
     assert b"&#116;" not in body
+
+
+def test_served_root_ui_assets_and_legacy_route(app_client):
+    client, main, fake_memory, fake_llm = app_client
+    for path in ["/styles.css", "/drawer.css", "/command.css", "/reference-theme.css", "/reference-final.css", "/app.js", "/legacy"]:
+        resp = client.get(path)
+        assert resp.status_code == 200, f"Expected 200 for {path}, got {resp.status_code}"
+    assert client.get("/nonexistent-asset").status_code == 404

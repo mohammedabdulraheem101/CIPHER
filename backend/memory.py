@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import logging
@@ -7,7 +7,10 @@ from collections import Counter
 from typing import Any
 from threading import local
 
-from hindsight_client import Hindsight
+try:
+    from hindsight_client import Hindsight
+except ImportError:  # pragma: no cover - e.g. Python <3.10 or SDK not installed
+    Hindsight = None  # type: ignore[assignment]
 
 from .config import Settings
 
@@ -94,6 +97,10 @@ class HindsightMemoryService:
         if not self.configured:
             raise RuntimeError(
                 "Hindsight is not configured. Set HINDSIGHT_API_URL and HINDSIGHT_API_KEY in .env."
+            )
+        if Hindsight is None:
+            raise RuntimeError(
+                "hindsight-client SDK is not installed (requires Python 3.10+). Install Python 3.10+ and run pip install -r requirements.txt."
             )
 
         client = getattr(self._clients, "client", None)
