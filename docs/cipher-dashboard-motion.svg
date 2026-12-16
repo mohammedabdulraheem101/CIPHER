@@ -1,1 +1,207 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc"><title id="title">Animated CIPHER incident response dashboard preview</title><desc id="desc">Dark dashboard with crimson incident pulse and response briefing.</desc><defs><linearGradient id="bg"><stop stop-color="#0d0e10"/><stop offset="1" stop-color="#050607"/></linearGradient><linearGradient id="glass" y2="1"><stop stop-color="#242428" stop-opacity=".86"/><stop offset="1" stop-color="#111215" stop-opacity=".7"/></linearGradient></defs><rect width="1200" height="520" rx="22" fill="url(#bg)"/><g opacity=".25" stroke="#8a9098"><path d="M0 105 240 0M0 390 460 0M720 520 1200 170M880 520 1200 365"/><path d="m150 0 190 210-190 90z" fill="#777d85" opacity=".2"/></g><path d="M0 430 210 205 330 280 160 360 0 510z" fill="#cc162d" opacity=".15"/><g font-family="Arial,sans-serif"><rect x="22" y="22" width="175" height="476" rx="15" fill="#0d0f11" stroke="#2c2f34"/><text x="45" y="66" fill="#f5f5f3" font-size="18" font-weight="700" letter-spacing="4">CIPHER</text><text x="45" y="88" fill="#ff334b" font-size="8" letter-spacing="2">SECURITY OS</text><g fill="#8f949b" font-size="12"><text x="45" y="140" fill="#696f77" font-size="9">COMMAND CENTER</text><text x="58" y="177" fill="#f5f5f3">Overview</text><text x="58" y="215">Incidents</text><text x="58" y="253">Projects</text><text x="58" y="291">Memory &amp; Graph</text><text x="58" y="329">Meetings</text><text x="45" y="383" fill="#696f77" font-size="9">INTELLIGENCE</text><text x="58" y="420">AI Copilot</text><text x="58" y="458">Analytics</text></g><rect x="32" y="153" width="154" height="35" rx="7" fill="#4c111a" stroke="#ff1f36"/><rect x="220" y="22" width="958" height="58" rx="12" fill="#0e1012" stroke="#282b30"/><text x="250" y="57" fill="#8d9299" font-size="12">Workspace</text><text x="318" y="57" fill="#eee" font-size="12">/ Incident response</text><text x="250" y="123" fill="#777e86" font-size="10">● LIVE OPERATIONS · 16 DEC 2026 / 09:41 UTC</text><text x="250" y="161" fill="#f4f2ef" font-size="30" font-weight="700">Good morning, Alex<tspan fill="#ff1f36">.</tspan></text><text x="250" y="184" fill="#7d8289" font-size="12">Here’s what needs your attention across the organization.</text><g><rect x="250" y="208" width="210" height="104" rx="10" fill="url(#glass)" stroke="#69202b"/><rect x="474" y="208" width="210" height="104" rx="10" fill="url(#glass)" stroke="#34373d"/><rect x="698" y="208" width="210" height="104" rx="10" fill="url(#glass)" stroke="#34373d"/><rect x="922" y="208" width="210" height="104" rx="10" fill="url(#glass)" stroke="#34373d"/><g fill="#8b9198" font-size="9"><text x="267" y="231">ACTIVE INCIDENTS</text><text x="491" y="231">MEAN TIME TO RESPOND</text><text x="715" y="231">OPEN ACTION ITEMS</text><text x="939" y="231">AI READINESS SCORE</text></g><g fill="#f4f2ef" font-size="30" font-weight="700"><text x="267" y="270">04</text><text x="491" y="270">08<tspan font-size="13">m 42s</tspan></text><text x="715" y="270">23</text><text x="939" y="270">92<tspan font-size="13">%</tspan></text></g><g fill="#697078" font-size="9"><text x="267" y="292">1 critical requires attention</text><text x="491" y="292">Target under 15m</text><text x="715" y="292">Across 6 projects</text><text x="939" y="292">Memory is up to date</text></g><circle cx="1080" cy="253" r="21" fill="none" stroke="#30363b" stroke-width="5"/><circle cx="1080" cy="253" r="21" fill="none" stroke="#48c292" stroke-width="5" stroke-dasharray="118 20" transform="rotate(-90 1080 253)"/></g><rect x="250" y="332" width="530" height="145" rx="10" fill="url(#glass)" stroke="#34373d"/><text x="270" y="356" fill="#777e86" font-size="9">NEEDS ATTENTION</text><text x="270" y="379" fill="#f1efec" font-size="15" font-weight="700">Incident command</text><text x="270" y="408" fill="#e7e4df" font-size="10">INC-2841 — Suspicious OAuth activity</text><text x="270" y="431" fill="#ff5362" font-size="10">P1 · INVESTIGATING</text><text x="270" y="454" fill="#e7e4df" font-size="10">INC-2839 — API latency in EU-West</text><text x="270" y="474" fill="#ff9a70" font-size="10">P2 · MITIGATING</text><rect x="800" y="332" width="332" height="145" rx="10" fill="url(#glass)" stroke="#34373d"/><rect x="820" y="351" width="25" height="25" rx="6" fill="#ff1f36"/><text x="858" y="359" fill="#777e86" font-size="9">WORKMIND COPILOT</text><text x="858" y="377" fill="#f1efec" font-size="15" font-weight="700">Response briefing</text><text x="820" y="411" fill="#d2d0cd" font-size="11">“INC-2841 is the highest priority —</text><text x="820" y="429" fill="#d2d0cd" font-size="11">there’s a 78% match to last quarter.”</text><text x="820" y="458" fill="#6ecb9c" font-size="9">◌ Based on 14 memories</text><rect x="196" y="484" width="956" height="24" rx="12" fill="#181518" stroke="#ff1f36"/><text x="240" y="500" fill="#cacdd1" font-size="10">Codex</text><text x="330" y="500" fill="#aeb2b8" font-size="10">Analyze INC-2841 and suggest a response plan with mitigation steps.</text></g><circle cx="250" cy="408" r="3" fill="#ff1f36"><animate attributeName="opacity" values=".2;1;.2" dur="1.8s" repeatCount="indefinite"/></circle><rect x="250" y="208" width="210" height="104" rx="10" fill="none" stroke="#ff1f36" stroke-width="2" opacity=".18"><animate attributeName="opacity" values=".08;.42;.08" dur="2.8s" repeatCount="indefinite"/></rect></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
+  <title id="title">CIPHER AI Incident Response Dashboard Motion Preview</title>
+  <desc id="desc">Animated preview of the CIPHER light-canvas and floating dark-charcoal dashboard showing live incident command, AI readiness, Workmind Copilot briefing, and Codex command bar.</desc>
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="58%" stop-color="#f4f6f9"/>
+      <stop offset="100%" stop-color="#eceff4"/>
+    </linearGradient>
+    <linearGradient id="charcoalCard" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#3c3e42"/>
+      <stop offset="100%" stop-color="#2e3033"/>
+    </linearGradient>
+    <linearGradient id="critCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#423639"/>
+      <stop offset="100%" stop-color="#2f3034"/>
+    </linearGradient>
+    <linearGradient id="redRay" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff1f36" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ff1f36" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ff1f36" stop-opacity="0.05"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.14"/>
+    </filter>
+    <filter id="redBloom" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- White/silver architectural canvas -->
+  <rect width="1200" height="620" rx="22" fill="url(#canvasBg)"/>
+  <polygon points="0,0 380,0 0,360" fill="#e5e9f0" opacity="0.65"/>
+  <polygon points="880,620 1200,310 1200,620" fill="#dfe4ec" opacity="0.55"/>
+
+  <!-- 3D faceted C watermark -->
+  <g transform="translate(560,62) scale(1.7)" opacity="0.85">
+    <path d="M120 14L208 64V94L154 63L120 82L86 63L86 177L120 196L154 177L208 146V176L120 226L32 176V64L120 14Z" fill="#d4d8e0" stroke="#ffffff" stroke-width="1"/>
+    <path d="M120 14L32 64L86 95L120 75L154 95L208 64L120 14Z" fill="#e9ecf2"/>
+    <path d="M32 176L120 226L208 176V146L154 177L120 196L86 177L32 176Z" fill="#bfc6d2"/>
+  </g>
+
+  <!-- Animated diagonal crimson rays -->
+  <g filter="url(#redBloom)">
+    <line x1="75" y1="225" x2="320" y2="-10" stroke="url(#redRay)" stroke-width="2">
+      <animate attributeName="opacity" values="0.45;0.95;0.45" dur="3.4s" repeatCount="indefinite"/>
+    </line>
+    <line x1="-10" y1="620" x2="350" y2="270" stroke="url(#redRay)" stroke-width="2">
+      <animate attributeName="opacity" values="0.35;0.85;0.35" dur="4.2s" repeatCount="indefinite"/>
+    </line>
+    <line x1="940" y1="620" x2="1210" y2="350" stroke="url(#redRay)" stroke-width="2">
+      <animate attributeName="opacity" values="0.4;0.95;0.4" dur="3.8s" repeatCount="indefinite"/>
+    </line>
+  </g>
+
+  <!-- Left header & floating dark charcoal sidebar -->
+  <g font-family="Arial,Helvetica,sans-serif">
+    <!-- Brand -->
+    <g transform="translate(22,20)">
+      <path d="M15 2L27 9V13L19 8.5L15 10.8L9.5 7.5V24.5L15 21.2L19 23.5L27 19V23L15 30L3 23V9L15 2Z" fill="#141619"/>
+      <text x="38" y="21" font-size="14" font-weight="700" letter-spacing="3.5" fill="#111215">CIPH<tspan fill="#e61e33">E</tspan>R</text>
+    </g>
+
+    <text x="24" y="76" font-size="8.5" font-weight="700" fill="#3a3d42" letter-spacing="1">WORKSPACE</text>
+    <rect x="20" y="84" width="166" height="32" rx="8" fill="url(#charcoalCard)" filter="url(#softShadow)"/>
+    <circle cx="35" cy="100" r="4" fill="#ff253a">
+      <animate attributeName="r" values="3.5;4.8;3.5" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="48" y="104" font-size="10.5" font-weight="600" fill="#f3f4f6">Northstar Security</text>
+
+    <text x="24" y="138" font-size="8.5" font-weight="700" fill="#3a3d42" letter-spacing="1">COMMAND CENTER</text>
+    <rect x="20" y="146" width="166" height="446" rx="13" fill="url(#charcoalCard)" filter="url(#softShadow)"/>
+    <rect x="28" y="158" width="150" height="32" rx="7" fill="#6b1d27" stroke="#ff253a" stroke-width="1.2">
+      <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="2.6s" repeatCount="indefinite"/>
+    </rect>
+    <g fill="#c2c6ce" font-size="11">
+      <text x="48" y="178" fill="#ffffff" font-weight="700">Overview</text>
+      <text x="155" y="178" fill="#e4e6eb" font-size="10">01</text>
+      <text x="48" y="212">Incidents</text>
+      <text x="155" y="212" fill="#ff384b" font-weight="700" font-size="10">04</text>
+      <text x="48" y="244">Projects</text>
+      <text x="48" y="276">Memory &amp; Graph</text>
+      <text x="48" y="308">Meetings</text>
+      <text x="34" y="348" fill="#8f949d" font-size="8.5" letter-spacing="1">INTELLIGENCE</text>
+      <text x="48" y="376">AI Copilot</text>
+      <text x="48" y="408">Knowledge base</text>
+      <text x="48" y="440">Analytics</text>
+      <text x="38" y="530" font-size="10">» Outline</text>
+      <text x="38" y="552" font-size="10">» Timeline</text>
+    </g>
+
+    <!-- Topbar & Hero -->
+    <text x="218" y="44" font-size="11" fill="#6c717a"><tspan fill="#e61e33">✦</tspan>  Workspace / <tspan fill="#141619" font-weight="700">Incident response</tspan></text>
+    <rect x="920" y="24" width="188" height="30" rx="7" fill="#ffffff" stroke="#d5d9e0"/>
+    <text x="936" y="43" font-size="10.5" fill="#5b6069">Search anything...  ⌘K</text>
+
+    <circle cx="222" cy="84" r="3.5" fill="#e61e33">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.5s" repeatCount="indefinite"/>
+    </circle>
+    <text x="233" y="87" font-size="8.5" font-weight="700" fill="#4b5059" letter-spacing="1">LIVE OPERATIONS · 16 DEC 2026 / 09:41 UTC</text>
+    <text x="218" y="119" font-size="28" font-weight="700" fill="#111215">Good morning, Alex<tspan fill="#e61e33">.</tspan></text>
+    <text x="218" y="138" font-size="11" fill="#555a63">Here’s what needs your attention across the organization.</text>
+    <rect x="1044" y="96" width="128" height="34" rx="8" fill="#2a2c30" filter="url(#softShadow)"/>
+    <text x="1062" y="117" font-size="10.5" font-weight="700" fill="#ffffff">+ Declare Incident</text>
+
+    <!-- 4 Signal Cards -->
+    <g filter="url(#softShadow)">
+      <rect x="218" y="156" width="228" height="114" rx="11" fill="url(#critCard)" stroke="#ff3549" stroke-opacity="0.32"/>
+      <rect x="458" y="156" width="228" height="114" rx="11" fill="url(#charcoalCard)"/>
+      <rect x="698" y="156" width="228" height="114" rx="11" fill="url(#charcoalCard)"/>
+      <rect x="938" y="156" width="234" height="114" rx="11" fill="url(#charcoalCard)"/>
+    </g>
+    <g fill="#c4c7ce" font-size="8.5" font-weight="700" letter-spacing="0.7">
+      <text x="234" y="177">ACTIVE INCIDENTS</text>
+      <text x="474" y="177">MEAN TIME TO RESPOND</text>
+      <text x="714" y="177">OPEN ACTION ITEMS</text>
+      <text x="954" y="177">AI READINESS SCORE</text>
+    </g>
+    <rect x="382" y="166" width="50" height="22" rx="5" fill="#7a1b27"/>
+    <text x="392" y="180" font-size="8" font-weight="700" fill="#ff6674">● P1</text>
+    <g fill="#ffffff" font-size="30" font-weight="700">
+      <text x="234" y="220">04</text>
+      <text x="474" y="220">08<tspan font-size="14" fill="#cfd3da">m 42s</tspan></text>
+      <text x="714" y="220">23</text>
+      <text x="954" y="220">92<tspan font-size="14" fill="#cfd3da">%</tspan></text>
+    </g>
+    <g font-size="9.5">
+      <text x="234" y="251" fill="#c5c8cf">1 critical requires attention</text>
+      <text x="396" y="251" fill="#ff5d6b">↑ -2 today</text>
+      <text x="474" y="251" fill="#c5c8cf">Target under 15m</text>
+      <text x="615" y="251" fill="#46d697">↓ 18% wk</text>
+      <text x="714" y="251" fill="#c5c8cf">Across 6 projects</text>
+      <text x="866" y="251" fill="#ffffff">View all →</text>
+      <text x="954" y="251" fill="#c5c8cf">Memory up to date</text>
+      <text x="1116" y="251" fill="#46d697">↑ 6 pts</text>
+    </g>
+    <!-- Animated AI Readiness ring -->
+    <circle cx="1132" cy="210" r="19" fill="none" stroke="#4b4e54" stroke-width="4"/>
+    <circle cx="1132" cy="210" r="19" fill="none" stroke="#3ed698" stroke-width="4" stroke-dasharray="106 120" stroke-linecap="round" transform="rotate(-90 1132 210)">
+      <animate attributeName="stroke-dasharray" values="82 120;108 120;82 120" dur="4s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Incident Command Panel -->
+    <rect x="218" y="286" width="584" height="236" rx="12" fill="url(#charcoalCard)" filter="url(#softShadow)"/>
+    <text x="236" y="308" font-size="8.5" fill="#b4b8c0" letter-spacing="1">NEEDS ATTENTION</text>
+    <text x="236" y="327" font-size="15" font-weight="700" fill="#ffffff">Incident command</text>
+    <text x="580" y="325" font-size="10.5" fill="#ffffff" font-weight="700">All 4</text>
+    <line x1="576" y1="333" x2="606" y2="333" stroke="#ff253a" stroke-width="2"/>
+    <text x="646" y="325" font-size="10.5" fill="#b4b8c0">Critical 1</text>
+    <text x="718" y="325" font-size="10.5" fill="#b4b8c0">Open 4</text>
+
+    <!-- Selected Row 1 pulse -->
+    <rect x="219" y="342" width="582" height="44" fill="#781c28" opacity="0.35">
+      <animate attributeName="opacity" values="0.22;0.48;0.22" dur="2.8s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="218" y="342" width="3" height="44" fill="#ff263c"/>
+    <text x="236" y="361" font-size="11.5" font-weight="700" fill="#ffffff">INC-2841 — Suspicious OAuth activity</text>
+    <text x="236" y="377" font-size="9.5" fill="#ff7380">P1 · INVESTIGATING  ·  Identity platform · Opened 18m ago</text>
+
+    <rect x="218" y="388" width="3" height="40" fill="#e86f44"/>
+    <text x="236" y="405" font-size="11" font-weight="600" fill="#f3f4f6">INC-2839 — API latency in EU-West</text>
+    <text x="236" y="420" font-size="9.5" fill="#ff9a6c">P2 · MITIGATING  ·  Payments API · Opened 42m ago</text>
+
+    <rect x="218" y="430" width="3" height="40" fill="#d9a42b"/>
+    <text x="236" y="447" font-size="11" font-weight="600" fill="#f3f4f6">INC-2837 — Failed backup snapshots</text>
+    <text x="236" y="462" font-size="9.5" fill="#ebc258">P3 · MONITORING  ·  Data infrastructure · Opened 2h ago</text>
+
+    <rect x="218" y="472" width="3" height="36" fill="#d9a42b"/>
+    <text x="236" y="489" font-size="11" font-weight="600" fill="#f3f4f6">INC-2832 — Unusual data egress detected</text>
+    <text x="236" y="513" font-size="10.5" fill="#e2e4ea">View incident queue <tspan fill="#ff2e43">→</tspan></text>
+
+    <!-- Workmind Copilot Panel -->
+    <rect x="816" y="286" width="356" height="236" rx="12" fill="url(#charcoalCard)" filter="url(#softShadow)"/>
+    <rect x="834" y="302" width="28" height="28" rx="7" fill="#e61e33"/>
+    <text x="843" y="321" font-size="14" fill="#ffffff">✦</text>
+    <text x="872" y="313" font-size="8" fill="#b4b8c0" letter-spacing="0.8">WORKMIND COPILOT</text>
+    <text x="872" y="328" font-size="14" font-weight="700" fill="#ffffff">Response briefing</text>
+    <text x="1118" y="318" font-size="9.5" fill="#4bd69a">● Online</text>
+    <text x="834" y="360" font-size="11" fill="#eceef2">“I’ve reviewed the latest signals. <tspan fill="#ff4757" font-weight="700">INC-2841</tspan></text>
+    <text x="834" y="376" font-size="11" fill="#eceef2">is highest priority — 78% match to Q3.”</text>
+    <circle cx="843" cy="404" r="8" fill="none" stroke="#ff4456" stroke-width="1.5" stroke-dasharray="3 2">
+      <animateTransform attributeName="transform" type="rotate" from="0 843 404" to="360 843 404" dur="8s" repeatCount="indefinite"/>
+    </circle>
+    <text x="859" y="403" font-size="10" font-weight="700" fill="#e4e6eb">Based on 14 memories</text>
+    <text x="859" y="416" font-size="9" fill="#a6aab2">Last refreshed 2 min ago</text>
+    <text x="834" y="446" font-size="9.5" fill="#b4b8c0">Suggested next steps</text>
+    <text x="834" y="463" font-size="10.5" fill="#6ab7ff" text-decoration="underline">Revoke sessions</text>
+    <text x="834" y="479" font-size="10.5" fill="#6ab7ff" text-decoration="underline">Notify identity team</text>
+    <rect x="834" y="490" width="286" height="24" rx="6" fill="#232528" stroke="#4a4d52"/>
+    <text x="844" y="505" font-size="9.5" fill="#a6aab2">Ask Workmind anything...</text>
+    <rect x="1126" y="490" width="28" height="24" rx="6" fill="#e61e33"/>
+    <text x="1136" y="506" font-size="12" fill="#ffffff">↑</text>
+
+    <!-- Bottom Charcoal Command Bar -->
+    <rect x="218" y="540" width="954" height="52" rx="12" fill="url(#charcoalCard)" filter="url(#softShadow)"/>
+    <rect x="228" y="549" width="32" height="32" rx="7" fill="#1a1e24"/>
+    <path d="M250 554L241 562L236 558L234 559V571L236 572L241 568L250 576L254 574V556L250 554Z" fill="#2c9bf0"/>
+    <rect x="268" y="550" width="74" height="30" rx="7" fill="none" stroke="#5a5d63"/>
+    <text x="279" y="569" font-size="10.5" fill="#e6e8ed">Codex ⌄</text>
+    <text x="360" y="569" font-size="11" fill="#d0d3da">Analyze INC-2841 and suggest a response plan with mitigation steps.</text>
+    <rect x="960" y="550" width="112" height="30" rx="7" fill="none" stroke="#5a5d63"/>
+    <text x="971" y="569" font-size="10.5" fill="#d6d9e0">GPT-5.6-Codex ⌄</text>
+    <rect x="1126" y="549" width="34" height="34" rx="8" fill="#f3f4f6"/>
+    <path d="M1150 559L1141 568M1150 559L1145 574L1141 568L1135 564L1150 559Z" fill="none" stroke="#1c1e22" stroke-width="1.6"/>
+  </g>
+</svg>

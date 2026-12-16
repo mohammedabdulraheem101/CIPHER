@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 280" role="img" aria-labelledby="title desc">
+  <title id="title">CIPHER Evidence Curation and Confidence Calibration</title>
+  <desc id="desc">Animated diagram showing how CIPHER deduplicates raw Hindsight memories, separates verified worked fixes from failed fixes and risky workarounds, and calibrates confidence.</desc>
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#eef1f6"/>
+    </linearGradient>
+    <linearGradient id="darkBox" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c3e42"/>
+      <stop offset="100%" stop-color="#2d2f33"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="280" rx="18" fill="url(#bg2)" stroke="#d8dde6"/>
+
+  <g font-family="Arial,Helvetica,sans-serif">
+    <!-- Left: Raw Hindsight Recall -->
+    <rect x="28" y="30" width="290" height="220" rx="12" fill="url(#darkBox)"/>
+    <text x="48" y="58" font-size="10" font-weight="700" fill="#b4b8c0" letter-spacing="1">RAW HINDSIGHT RECALL</text>
+    <rect x="46" y="74" width="254" height="32" rx="6" fill="#232528"/>
+    <text x="58" y="94" font-size="10.5" fill="#e4e6eb">INC-102 · NullPointer fix WORKED</text>
+    <rect x="46" y="114" width="254" height="32" rx="6" fill="#232528" opacity="0.8"/>
+    <text x="58" y="134" font-size="10.5" fill="#9ea3ac">INC-102 · Duplicate fact (dropped)</text>
+    <rect x="46" y="154" width="254" height="32" rx="6" fill="#522027"/>
+    <text x="58" y="174" font-size="10.5" fill="#ff7380">INC-089 · Scale DB FAILED</text>
+    <rect x="46" y="194" width="254" height="32" rx="6" fill="#4f3e1d"/>
+    <text x="58" y="214" font-size="10.5" fill="#f0c969">INC-077 · Manual restart (risky)</text>
+
+    <!-- Middle: Curation Engine -->
+    <rect x="376" y="54" width="320" height="172" rx="12" fill="url(#darkBox)" stroke="#ff283e" stroke-opacity="0.45"/>
+    <text x="536" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ff5464" letter-spacing="1">EVIDENCE CURATION ENGINE</text>
+    <text x="536" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Deduplicate &amp; Classify</text>
+    <text x="536" y="138" text-anchor="middle" font-size="10.5" fill="#d0d3da">• Cap repeated unverified observations</text>
+    <text x="536" y="158" text-anchor="middle" font-size="10.5" fill="#d0d3da">• Flag temporary/manual workarounds</text>
+    <text x="536" y="178" text-anchor="middle" font-size="10.5" fill="#d0d3da">• Surface failed fixes as negative signals</text>
+    <text x="536" y="198" text-anchor="middle" font-size="10.5" fill="#46d697">• Require 2+ verified IDs for HIGH confidence</text>
+
+    <!-- Right: Calibrated AI Recommendation -->
+    <rect x="754" y="30" width="338" height="220" rx="12" fill="url(#darkBox)"/>
+    <text x="774" y="58" font-size="10" font-weight="700" fill="#46d697" letter-spacing="1">CALIBRATED AI OUTPUT (GROQ)</text>
+    <rect x="772" y="74" width="302" height="44" rx="7" fill="#1e3a30" stroke="#3ed698" stroke-opacity="0.5"/>
+    <text x="786" y="93" font-size="11" font-weight="700" fill="#ffffff">✓ Recommended Fix (INC-102)</text>
+    <text x="786" y="109" font-size="9.5" fill="#9ce6c7">evidence_type: historical_verified</text>
+
+    <rect x="772" y="128" width="302" height="44" rx="7" fill="#4f1e25" stroke="#ff4558" stroke-opacity="0.5"/>
+    <text x="786" y="147" font-size="11" font-weight="700" fill="#ffffff">⚠ Avoid Failed Fix (INC-089)</text>
+    <text x="786" y="163" font-size="9.5" fill="#ff98a2">evidence_type: historical_failed</text>
+
+    <rect x="772" y="182" width="302" height="44" rx="7" fill="#4a3a1c" stroke="#eab308" stroke-opacity="0.5"/>
+    <text x="786" y="201" font-size="11" font-weight="700" fill="#ffffff">⚑ Engineer Approval Required</text>
+    <text x="786" y="217" font-size="9.5" fill="#f7d67e">requires_engineer_approval: true</text>
+  </g>
+
+  <!-- Animated flow particles -->
+  <circle cx="322" cy="140" r="4.5" fill="#ff253a">
+    <animate attributeName="cx" values="322;372;322" dur="2.2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="700" cy="140" r="4.5" fill="#46d697">
+    <animate attributeName="cx" values="700;750;700" dur="2.2s" repeatCount="indefinite"/>
+  </circle>
+</svg>

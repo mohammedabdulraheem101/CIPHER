@@ -1,78 +1,84 @@
-# CIPHER
+# CIPHER — Experience-Driven AI Incident Response Agent
 
-**Experience-Driven AI Incident Intelligence Agent**
-*Hack With Hyderabad 4.4*
+> **Remembers past outages, verified root causes, and which fixes worked or failed — turning organizational incident history into grounded, real-time response intelligence.**
 
-CIPHER is a working incident investigation system that learns from previous incident experience. It stores incident reports and verified outcomes in **Hindsight Cloud**, retrieves relevant past incidents for new cases, and uses **Groq** to generate evidence-grounded recommendations. When engineers verify whether a fix worked or failed, CIPHER retains that outcome so future investigations improve.
+![CIPHER Live Dashboard Motion Preview](docs/cipher-dashboard-motion.svg)
 
-> CIPHER does **not** claim the LLM retrains itself. Learning happens through real memory operations (retain/recall) in Hindsight Cloud.
+CIPHER is an experience-driven AI incident response and organizational memory platform built with **FastAPI**, **Hindsight Cloud** (persistent semantic/temporal memory), and **Groq** (evidence-grounded LLM reasoning). Instead of treating every outage from scratch or hallucinating generic playbooks, CIPHER retains every incident, investigation, and engineer-verified outcome in Hindsight Cloud, retrieves and curates relevant past outages when a new incident strikes, and tells responders **why** a fix worked, **which fixes failed**, and **which temporary mitigations require engineer approval**.
 
----
-
-## What CIPHER Demonstrates
-
-**Learning loop (end-to-end):**
-
-1. A previous incident is stored (incident + logs + context) in Hindsight.
-2. Engineers record the verified outcome (worked/failed/partial) and CIPHER retains it.
-3. A new similar incident is submitted.
-4. CIPHER recalls relevant past experiences from Hindsight (real API call).
-5. Groq analyzes the current incident *with retrieved evidence* and cites historical incident IDs.
-6. The engineer verifies the fix outcome and records feedback.
-7. Future investigations benefit from the stored experience.
+> **Honest Learning Model:** CIPHER does **not** claim that the LLM retrains its weights. Learning happens through real `retain` and `recall` memory operations in **Hindsight Cloud** paired with strict evidence curation and post-LLM sanitization.
 
 ---
 
-## Features
+## Animated Incident Learning Loop
 
-- **Incident submission:** title, description, affected service, severity, error logs.
-- **Real Hindsight memory:** retain incident reports and resolution feedback; recall relevant memories.
-- **AI investigation (Groq):** likely root causes, investigation steps, and recommended fixes.
-- **Evidence-grounded output:** recommendations cite retrieved incident IDs when evidence exists.
-- **Evidence curation:** raw Hindsight recall is deduplicated and classified (verified root cause, successful/failed/partial fix, risky temporary mitigation, hypothesis, unverified observation) before prompting.
-- **Confidence calibration:** repeated or unverified memories cannot inflate confidence to high; failed fixes and risky mitigations are flagged explicitly.
-- **Memory on/off evaluation:** compare investigation with Hindsight memory enabled vs disabled.
-- **Resolution feedback:** record worked/failed/partial outcomes and retain them.
-- **Analytics dashboard:** incident counts, recurring root causes, fix outcome stats.
-- **Safety/clarity:** synthetic demo data labeled, API failures surfaced clearly, no fake memory results.
+![CIPHER Incident Response Flow](docs/incident-response-flow.svg)
+
+1. **Intake & Retain (`POST /api/incidents`)** — Engineers declare an outage (service, severity, description, error logs). CIPHER persists it locally in `data/incidents.json` and retains it in the Hindsight memory bank (`HINDSIGHT_BANK_ID`).
+2. **Recall & Curate (`POST /api/incidents/{id}/investigate`)** — CIPHER queries Hindsight Cloud for similar historical outages, deduplicates repeated facts, and classifies every retrieved memory (`verified_root_cause`, `successful_fix`, `failed_fix`, `partial_fix`, `risky_temporary_mitigation`, `hypothesis`, `unverified_observation`).
+3. **Grounded Groq Reasoning (`backend/llm.py`)** — Groq analyzes the outage using **only** curated retrieved evidence, cites exact `INC-*` IDs, surfaces `evidence_gaps` and `warnings`, and enforces confidence ceilings so unverified hypotheses never masquerade as verified fixes.
+4. **Verify & Learn (`POST /api/incidents/{id}/feedback`)** — Once engineers apply a real-world fix, they record whether the outcome `worked`, `failed`, or was `partial`, along with the verified root cause and fix applied. CIPHER retains this verification back into Hindsight Cloud so every future outage benefits.
+
+---
+
+## Evidence Curation & Confidence Calibration
+
+![CIPHER Evidence Curation and Confidence Calibration](docs/cipher-learning-loop.svg)
+
+Raw vector/semantic recall can surface duplicate facts, speculative observations, failed remediation attempts, or risky manual hotfixes. CIPHER's curation pipeline (`backend/memory.py` + `backend/llm.py`) enforces guardrails before and after LLM inference:
+
+- **Deduplication by Incident & Evidence Class (`_curate_recall_results`)**: Drops repeated Hindsight facts for the same claim so repetition never inflates confidence.
+- **Negative Signal Preservation**: Failed fixes (`outcome: "failed"`) are explicitly labeled `failed_fix` / `historical_failed` with warnings so the agent does **not** re-suggest broken fixes (for example, scaling the DB when the real issue was a connection pool leak).
+- **Risky Temporary Mitigation Guardrails**: Fixes containing workaround/rollback/hotfix/manual-restart terminology or `partial` outcomes are tagged `risky_temporary_mitigation` with `requires_engineer_approval: true`.
+- **Calibrated Confidence Ceilings (`_sanitize_recommendation`)**: Strips any hallucinated `INC-*` IDs not present in retrieved memories, caps hypothesis-only evidence at `low`/`medium`, and requires at least two distinct verified incidents for `high` confidence.
+- **No Fake Fallbacks**: If Hindsight recall or Groq fails when requested, the API returns HTTP `503` with real error details instead of fabricating memories.
+
+---
+
+## Complete Capability Overview
+
+| Surface | Implemented Capabilities | Code / Route |
+|---|---|---|
+| **Incident Command UI** | Light-canvas architectural dashboard with floating dark-charcoal sidebar, 4 signal cards, live incident queue (`All` / `Critical` / `Open` filters), incident detail drawer (`Investigate`, `A/B Evaluate`, `Record Outcome`), `+ Declare Incident` modal, `⌘K` global command palette, `Workmind Copilot` briefing, and bottom `Codex` command bar. | [index.html](index.html), [app.js](app.js), [reference-theme.css](reference-theme.css), [reference-final.css](reference-final.css) |
+| **Incident Memory & AI Investigation** | Retain incidents + error logs, recall curated past incidents, generate root causes, prioritized investigation steps, and evidence-typed fixes with memory ON/OFF A/B evaluation. | `POST /api/incidents`, `POST /api/incidents/{id}/investigate`, `POST /api/incidents/{id}/evaluate` |
+| **Outcome Learning Loop** | Record `worked` / `failed` / `partial` engineer feedback, auto-resolve incidents on verified `worked` fixes, and retain learning signals in Hindsight Cloud. | `POST /api/incidents/{id}/feedback` |
+| **Organizational Knowledge & Copilot** | Capture deduplicated runbooks/decisions/lessons and ask memory-grounded questions with source citations and uncertainties. | `POST/GET /api/knowledge`, `POST /api/knowledge/ask` |
+| **Meeting Intelligence** | Store meeting notes/transcripts, extract summaries, decisions, risks, and action items with Groq, and retain to Hindsight. | `POST/GET /api/meetings`, `POST /api/meetings/{id}/analyze` |
+| **Project Intelligence** | Track projects, milestones, decisions, and blockers; retain updates to Hindsight; answer project status questions from records + recall. | `POST/GET /api/projects`, `POST /api/projects/{id}/updates`, `POST /api/projects/{id}/ask` |
+| **Proactive Signals & Analytics** | Detect recurring service outages, repeated verified root causes, unresolved meeting action items, and blocked projects; aggregate resolution & outcome analytics. | `GET /api/proactive`, `GET /api/analytics`, `GET /api/summary` |
+| **Idempotent Synthetic Seeding** | Seed 4 realistic synthetic outages (`checkout-service` NPE, saved-card schema change, `auth-service` HikariPool exhaustion with a negative failed-fix signal, `email-worker` backlog) with stable `demo_key` deduplication. | `POST /api/demo/seed` ([backend/seed_data.py](backend/seed_data.py)) |
+
+### Current Scope & Honest Boundaries
+
+- **Advisory Remediation (Human-in-the-Loop):** CIPHER diagnoses outages, cites past incidents, and recommends verified fixes or flagged temporary mitigations—engineers execute changes in production and record the outcome back into CIPHER. It does not autonomously run infrastructure commands or merge code.
+- **Manual / API Intake (No External Connectors Yet):** As tracked in [docs/implementation-registry.md](docs/implementation-registry.md), Slack, Jira, GitHub, PagerDuty, monitoring webhooks, and authentication/RBAC are not implemented.
+- **Python Version for Live Hindsight SDK:** `hindsight-client==0.4.18` requires **Python 3.10+**. When running on Python 3.9, `backend/memory.py` gracefully defers the import so the FastAPI app, local JSON store, and mocked pytest suite run cleanly, and surfaces a clear runtime message if live Hindsight calls are invoked without the SDK.
 
 ---
 
 ## Architecture
 
 ```text
-┌──────────────────────────────┐
-│  Frontend (HTML/CSS/JS)      │
-│  - Incident form             │
-│  - Investigation view        │
-│  - Memory evidence panel     │
-│  - Feedback + analytics      │
-└──────────────┬───────────────┘
-               │ HTTP (JSON)
-┌──────────────▼───────────────┐
-│  FastAPI Backend             │
-│  - Validation (Pydantic)     │
-│  - Orchestration             │
-│  - Local incident store      │
-└───────┬───────────────┬──────┘
-        │               │
-        │ retain/recall │ chat completion
-        ▼               ▼
-┌────────────────┐  ┌──────────────────┐
-│ Hindsight Cloud│  │ Groq API         │
-│ (memory bank)  │  │ (reasoning LLM)  │
-└────────────────┘  └──────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│  CIPHER Dashboard UI (served at / via FastAPI)                  │
+│  - index.html + app.js (Overview, Drawer, Declare Modal, ⌘K)    │
+│  - Legacy dashboard preserved at /legacy (frontend/)            │
+└───────────────────────────────┬─────────────────────────────────┘
+                                │ HTTP / JSON (/api/*)
+┌───────────────────────────────▼─────────────────────────────────┐
+│  FastAPI Backend (backend/main.py)                              │
+│  - Request/response validation (Pydantic v2: backend/models.py) │
+│  - Local JSON persistence (data/incidents.json: store.py)       │
+│  - Evidence curation & deduplication (backend/memory.py)        │
+│  - Prompt grounding & output sanitization (backend/llm.py)      │
+└──────────────┬────────────────────────────────┬─────────────────┘
+               │ retain / recall / reflect      │ chat completions
+               ▼                                ▼
+┌──────────────────────────────┐  ┌───────────────────────────────┐
+│  Hindsight Cloud             │  │  Groq API                     │
+│  (HINDSIGHT_BANK_ID)         │  │  (GROQ_MODEL)                 │
+└──────────────────────────────┘  └───────────────────────────────┘
 ```
-
-### Why Hindsight is central
-- **Retain:** incidents and verified feedback are written to a dedicated Hindsight bank (`HINDSIGHT_BANK_ID`).
-- **Recall:** new investigations query Hindsight for similar past incidents/outcomes.
-- **Grounding:** Groq receives the current incident + retrieved memories and is instructed to cite only retrieved incident IDs.
-- **Curation after recall:** Hindsight results are deduplicated by incident/claim, verified feedback is prioritized, and distinct incident IDs are preserved before Groq sees the evidence.
-- **No fake memory:** if Hindsight recall fails when memory is enabled, the API returns an error (503) instead of pretending.
-
-### Local store
-`data/incidents.json` stores incidents, investigations, and feedback for the UI/history/analytics. Hindsight is the memory system used for retrieval/learning.
 
 ---
 
@@ -80,235 +86,133 @@ CIPHER is a working incident investigation system that learns from previous inci
 
 ```text
 CIPHER/
-  backend/
-    main.py          # FastAPI app + API routes + static frontend serving
-    config.py        # Environment/config loading
-    models.py        # Pydantic request/response models
-    memory.py        # Real Hindsight Cloud integration (retain/recall/reflect)
-    llm.py           # Groq reasoning + evidence-grounding/sanitization
-    store.py         # Local JSON incident store
-    seed_data.py     # Synthetic demo incidents/outcomes
-  frontend/
-    index.html       # Dashboard UI
-    styles.css       # Styling
-    app.js           # API wiring + UI state/rendering
-  tests/
-    test_api.py      # API/workflow tests (mocked external services)
-    test_store.py    # Local store tests
-    test_llm.py      # Grounding/sanitization tests
-    test_memory_curation.py # Dedup + evidence-class/confidence tests
-  .env.example
-  requirements.txt
-  README.md
+├── backend/
+│   ├── __init__.py
+│   ├── config.py                # Loads .env configuration via python-dotenv
+│   ├── main.py                  # FastAPI routes, API endpoints, static UI serving
+│   ├── models.py                # Pydantic schemas for incidents, feedback, knowledge, meetings, projects
+│   ├── memory.py                # Hindsight Cloud retain/recall/reflect + evidence curation engine
+│   ├── llm.py                   # Groq reasoning prompts + strict JSON sanitization & calibration
+│   ├── store.py                 # Thread-safe local JSON persistence & analytics aggregation
+│   └── seed_data.py             # Synthetic demo outages with worked & failed feedback records
+├── frontend/                    # Original /legacy multi-view dashboard UI
+├── docs/
+│   ├── cipher-dashboard-motion.svg
+│   ├── incident-response-flow.svg
+│   ├── cipher-learning-loop.svg
+│   └── implementation-registry.md
+├── tests/
+│   ├── test_api.py              # FastAPI contract, seeding, UI serving & workflow tests
+│   ├── test_llm.py              # Grounding sanitizer & ID-filtering tests
+│   ├── test_memory_curation.py  # Deduplication, evidence-class & confidence calibration tests
+│   ├── test_platform_workflows.py # Knowledge, meetings, projects & proactive intelligence tests
+│   └── test_store.py            # Local JSON store & analytics tests
+├── index.html                   # Primary CIPHER Incident Command UI/UX
+├── app.js                       # Interactive dashboard + FastAPI API wiring
+├── styles.css                   # Base layout primitives
+├── reference-theme.css          # Light-canvas & dark-charcoal card design system
+├── reference-final.css          # Geometric backdrop, 3D C emblem, window controls & command bar
+├── drawer.css                   # Incident detail drawer, modal forms & module views
+├── command.css                  # Global search (⌘K) command palette
+├── requirements.txt
+└── .env.example
 ```
 
 ---
 
-## Requirements
+## Quick Start
 
-- Windows (PowerShell instructions below) / macOS / Linux
-- Python 3.11+ (tested with Python 3.12)
-- Hindsight Cloud API key (for real memory)
-- Groq API key (for real reasoning)
+### 1. Create a Virtual Environment & Install Dependencies
 
----
-
-## Setup (Windows PowerShell)
-
-### 1. Clone / open the project
-```powershell
-cd C:\path\to\CIPHER
+**macOS / Linux (`zsh` / `bash`):**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-### 2. Create and activate a virtual environment
+**Windows (PowerShell):**
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-If PowerShell blocks activation:
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
-```powershell
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
-Copy the example file and fill in **your local** values:
+> **Note:** Use Python **3.10+** (recommended 3.11 or 3.12) if you are installing `hindsight-client==0.4.18` for live Hindsight Cloud calls.
 
-```powershell
-Copy-Item .env.example .env
+### 2. Configure Environment Variables
+
+Copy `.env.example` to `.env` and add your API keys:
+
+```bash
+cp .env.example .env
 ```
 
-Edit `.env` (do not commit it). Required variables are listed below.
+| Variable | Required for Live AI | Default | Purpose |
+|---|---|---|---|
+| `HINDSIGHT_API_URL` | Yes | `https://api.hindsight.vectorize.io` | Hindsight Cloud base URL |
+| `HINDSIGHT_API_KEY` | Yes | — | Hindsight Cloud API key |
+| `HINDSIGHT_BANK_ID` | Yes | `cipher-incidents` | Memory bank identifier |
+| `GROQ_API_KEY` | Yes | — | Groq API key |
+| `GROQ_MODEL` | Yes | `llama-3.3-70b-versatile` | Groq chat completion model |
+| `APP_ENV` | No | `development` | Environment label |
+| `LOG_LEVEL` | No | `INFO` | Python logging level |
+| `CIPHER_DATA_FILE` | No | `data/incidents.json` | Local JSON store path |
 
-### 5. Run the app
-```powershell
-python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+### 3. Run the Server
+
+```bash
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open: http://127.0.0.1:8000
+- **Primary CIPHER UI/UX:** `http://127.0.0.1:8000/`
+- **Legacy Multi-Tab UI:** `http://127.0.0.1:8000/legacy`
+- **API Reference (ReDoc):** `http://127.0.0.1:8000/redoc`
 
 ---
 
-## Environment Variables (`.env`)
+## API Reference
 
-These are the **exact variable names** expected by the app (see `.env.example`):
+### Health & Connectivity
+- `GET /api/health` — Configuration status (Hindsight/Groq env presence, bank ID, model, data file).
+- `GET /api/health/hindsight` — Live Hindsight Cloud bank & probe recall check (`503` on failure).
+- `GET /api/health/groq` — Live Groq model availability check (`503` on failure).
 
-| Variable | Required | Purpose |
-|---|---:|---|
-| `HINDSIGHT_API_URL` | Yes (for live memory) | Hindsight Cloud base URL (default: `https://api.hindsight.vectorize.io`) |
-| `HINDSIGHT_API_KEY` | Yes (for live memory) | Hindsight Cloud API key (keep secret) |
-| `HINDSIGHT_BANK_ID` | Yes | Memory bank ID for CIPHER (default: `cipher-incidents`) |
-| `GROQ_API_KEY` | Yes (for live reasoning) | Groq API key (keep secret) |
-| `GROQ_MODEL` | Yes | Groq model ID (default: `llama-3.3-70b-versatile`; verify availability in your Groq account) |
-| `APP_ENV` | No | App environment label (default: `development`) |
-| `LOG_LEVEL` | No | Logging level (default: `INFO`) |
-| `CIPHER_DATA_FILE` | No | Local JSON store path (default: `data/incidents.json`) |
+### Incidents, Investigation & Learning
+- `POST /api/incidents` — Create incident locally and retain in Hindsight Cloud.
+- `GET /api/incidents` — List stored incidents (newest first).
+- `GET /api/incidents/{incident_id}` — Fetch single incident with investigation and feedback history.
+- `POST /api/incidents/{incident_id}/investigate` — Body: `{"use_memory": true, "budget": "mid", "max_tokens": 2048}`. Recalls curated Hindsight memories and generates grounded root causes, steps, and fixes with Groq.
+- `POST /api/incidents/{incident_id}/evaluate` — Runs both memory-enabled and memory-disabled investigations side-by-side with `comparison_notes`.
+- `POST /api/incidents/{incident_id}/feedback` — Body: `{"outcome": "worked|failed|partial", "root_cause": "...", "fix_applied": "...", "investigation_steps": "...", "notes": "..."}`. Saves feedback, resolves incident on `worked`, and retains the verified learning signal in Hindsight.
 
-**Security notes:**
-- Never commit `.env`.
-- Never put API keys in frontend code.
-- Never paste secrets into issue trackers or chat logs.
-
----
-
-## API Endpoints
-
-Base URL: `http://127.0.0.1:8000`
-
-### Health
-- `GET /api/health` — basic config status (no live external calls beyond config presence).
-- `GET /api/health/hindsight` — **real** Hindsight connectivity check (ensures bank + probe recall). Returns 503 with real error on failure.
-- `GET /api/health/groq` — **real** Groq connectivity/model check. Returns 503 with real error on failure.
-
-### Incidents
-- `POST /api/incidents` — create incident, save locally, retain in Hindsight.
-- `GET /api/incidents` — list incidents (newest first).
-- `GET /api/incidents/{incident_id}` — get one incident.
-
-### Investigation
-- `POST /api/incidents/{incident_id}/investigate` — run investigation.
-  - body: `{ "use_memory": true|false, "budget": "low|mid|high", "max_tokens": 2048 }`
-  - when `use_memory=true`: performs **real Hindsight recall** then Groq analysis.
-  - when `use_memory=false`: skips recall (comparison mode).
-
-- `POST /api/incidents/{incident_id}/evaluate` — A/B evaluation (memory-enabled real recall + memory-disabled run).
-
-### Feedback / learning
-- `POST /api/incidents/{incident_id}/feedback` — record verified outcome and retain feedback in Hindsight.
-  - body: `{ "outcome": "worked|failed|partial", "root_cause": "...", "fix_applied": "...", "investigation_steps": "...", "notes": "...", "investigation_id": "INV-..." }`
-
-### Analytics / demo
-- `GET /api/analytics` — aggregate stats and incident list.
-- `POST /api/demo/seed` — seeds **synthetic** demo incidents and retains them in Hindsight (real retain calls). Fails clearly if Hindsight is not configured.
+### Knowledge, Meetings, Projects & Proactive Signals
+- `POST /api/knowledge` / `GET /api/knowledge` — Capture deduplicated organizational knowledge and retain in Hindsight.
+- `POST /api/knowledge/ask` — Answer operational questions from Hindsight recall + Groq.
+- `POST /api/meetings` / `GET /api/meetings` / `GET /api/meetings/{meeting_id}` / `POST /api/meetings/{meeting_id}/analyze` — Capture meeting notes, extract decisions/action items/risks with Groq, and optionally retain to Hindsight.
+- `POST /api/projects` / `GET /api/projects` / `GET /api/projects/{project_id}` / `POST /api/projects/{project_id}/updates` / `POST /api/projects/{project_id}/ask` — Track project updates and answer memory-backed status questions.
+- `GET /api/proactive` — Surface recurring incident services, repeated verified root causes, unresolved meeting actions, and blocked projects with source evidence.
+- `GET /api/analytics` / `GET /api/summary` — Aggregate incident counts, recurring root causes, and `worked`/`failed`/`partial` fix stats.
+- `POST /api/demo/seed` — Idempotently seeds 4 synthetic outages + outcomes into local store and Hindsight.
 
 ---
 
 ## Running Tests
 
-### Automated tests (no live external APIs)
-The pytest suite uses mocked Hindsight/Groq services and a temp local store.
+The automated pytest suite verifies store persistence, evidence curation, confidence calibration, LLM sanitization, API workflows, and UI asset serving using mocked Hindsight/Groq clients (no live external API calls required):
 
-```powershell
-python -m pytest -q
+```bash
+pytest -v
 ```
 
-What is covered:
-- Local store create/get/feedback/analytics (`tests/test_store.py`)
-- LLM grounding sanitization (no invented incident IDs; memory-disabled labeling) (`tests/test_llm.py`)
-- Evidence curation and confidence calibration (dedup, verified vs unverified, failed/risky fixes) (`tests/test_memory_curation.py`)
-- API contracts/workflow with mocked services (`tests/test_api.py`):
-  - create incident retains to Hindsight (mocked)
-  - investigate with memory uses recall + analysis
-  - investigate without memory skips recall
-  - recall failure returns 503 (no fake fallback)
-  - feedback retains and resolves incident
-  - evaluation runs both modes
-  - payload validation errors
-
-### Live smoke test (requires real keys in `.env`)
-This is **not** faked. Only run after setting real env vars locally.
-
-```powershell
-# 1) Start server
-python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
-
-# 2) In another terminal (with venv active):
-# Check real connectivity (will return real errors if misconfigured)
-Invoke-RestMethod http://127.0.0.1:8000/api/health
-Invoke-RestMethod http://127.0.0.1:8000/api/health/hindsight
-Invoke-RestMethod http://127.0.0.1:8000/api/health/groq
-```
-
-Optional API smoke flow (PowerShell):
-```powershell
-$body = @{
-  title="Checkout API returning 500 after deployment"
-  description="After deploy, checkout fails with 500"
-  affected_service="checkout-service"
-  severity="critical"
-  error_logs="NullPointerException paymentMethod is null"
-  synthetic=$true
-} | ConvertTo-Json
-$created = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/incidents -ContentType 'application/json' -Body $body
-$created
-
-$inv = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/incidents/$($created.incident.incident_id)/investigate" -ContentType 'application/json' -Body '{"use_memory":true,"budget":"mid","max_tokens":2048}'
-$inv.investigation.recalled_memories | Select-Object incident_id,score,record_type,outcome
-```
-
----
-
-## Hackathon Demo Script (recommended)
-
-Use synthetic data (clearly labeled) for a reliable demo.
-
-1. **Start server** and open the dashboard.
-2. **Confirm health panel** shows Hindsight + Groq connected (real checks).
-3. Click **Seed demo data** (creates synthetic incidents and retains them in Hindsight).
-4. Go to **New Incident** and submit a similar incident, e.g.:
-   - Service: `checkout-service`
-   - Title: `Checkout 500 for saved cards after provider schema change`
-   - Logs include `NullPointerException paymentMethod is null`
-   - Mark as synthetic.
-5. Go to **Investigate**:
-   - Run **A/B evaluation**.
-   - Show **Memory-disabled** run: no historical IDs / more generic.
-   - Show **Memory-enabled** run: retrieved Hindsight memories and cited incident IDs (evidence panel).
-6. Submit **Resolution feedback** (worked/failed) and retain it.
-7. Submit another similar incident and investigate again — show the new outcome influences recommendations.
-
-**What to point out to judges:** the evidence panel shows actual recalled memories (with incident IDs/scores) returned by Hindsight; the AI cites those IDs; feedback is retained.
+Current suite: **29 tests passing** across `tests/test_api.py`, `tests/test_llm.py`, `tests/test_memory_curation.py`, `tests/test_platform_workflows.py`, and `tests/test_store.py`.
 
 ---
 
 ## Troubleshooting
 
-- **Hindsight health check fails (503):** verify `HINDSIGHT_API_URL` and `HINDSIGHT_API_KEY` in `.env`, network access, and that the key has access to the bank. The status pill reports only the live check result; `/api/health` reports configuration presence and does not claim connectivity by itself.
-- **Groq health check fails (503):** verify `GROQ_API_KEY` and that `GROQ_MODEL` is available in your Groq account.
-- **`uvicorn` not found:** ensure venv is activated, or run `python -m uvicorn ...`.
-- **Port already in use:** change port (`--port 8001`) and open that URL.
-- **CORS/frontend issues:** frontend is served by FastAPI at `/` (recommended). Opening `index.html` directly may not work as expected.
-- **Seed demo fails:** Hindsight must be configured; the endpoint returns real errors (no fake success).
-
----
-
-## Known Limitations
-
-- Local JSON store is simple (single-node/demo); not a production database.
-- No authentication/authorization (hackathon scope).
-- Hindsight recall quality depends on stored data volume/quality and query formulation.
-- LLM outputs are advisory; human verification is required before marking fixes as worked.
-- Automated tests mock external services; live Hindsight/Groq behavior must be validated with real credentials.
-
----
-
-## License / Notes
-
-Built for Hack With Hyderabad 4.4. Demo incidents are synthetic and labeled as such. Do not store real secrets or sensitive production logs in demo data.
+- **Hindsight returns `503`:** Confirm `HINDSIGHT_API_URL`, `HINDSIGHT_API_KEY`, network connectivity, and that Python 3.10+ is used so `hindsight-client` is installed.
+- **Groq returns `503`:** Verify `GROQ_API_KEY` and that `GROQ_MODEL` is enabled on your Groq account.
+- **Static `file://` vs. FastAPI:** Always launch via `uvicorn backend.main:app` and open `http://127.0.0.1:8000/` so frontend API calls reach the FastAPI server.

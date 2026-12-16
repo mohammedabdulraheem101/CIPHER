@@ -1,1 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 220" role="img" aria-labelledby="title desc"><title id="title">CIPHER incident response flow</title><desc id="desc">Animated flow from signal detection through memory-backed Copilot recommendations to action.</desc><defs><linearGradient id="fbg"><stop stop-color="#0b0c0e"/><stop offset="1" stop-color="#17191d"/></linearGradient></defs><rect width="1100" height="220" rx="18" fill="url(#fbg)" stroke="#30343a"/><g font-family="Arial,sans-serif" font-size="11" text-anchor="middle"><g fill="#171a1e" stroke="#454a52"><rect x="45" y="72" width="190" height="76" rx="12"/><rect x="305" y="72" width="190" height="76" rx="12"/><rect x="565" y="72" width="190" height="76" rx="12"/><rect x="825" y="72" width="190" height="76" rx="12"/></g><g fill="#f0efec" font-weight="700"><text x="140" y="100">1 · RETAIN</text><text x="400" y="100">2 · RECALL</text><text x="660" y="100">3 · REFLECT</text><text x="920" y="100">4 · RESPOND</text></g><g fill="#858b94"><text x="140" y="122">Signals + observations</text><text x="400" y="122">Temporal memory</text><text x="660" y="122">Copilot assessment</text><text x="920" y="122">Actions + ownership</text></g><g fill="#ff394e" font-size="20"><text x="263" y="114">→</text><text x="523" y="114">→</text><text x="783" y="114">→</text></g></g><circle cx="58" cy="110" r="4" fill="#ff1f36"><animate attributeName="cx" values="58;1040;58" dur="5s" repeatCount="indefinite"/></circle></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 250" role="img" aria-labelledby="title desc">
+  <title id="title">CIPHER Experience-Driven Incident Learning Loop</title>
+  <desc id="desc">Animated workflow showing incident intake, Hindsight memory recall and curation, Groq grounded reasoning, and engineer outcome feedback.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8f9fb"/>
+      <stop offset="100%" stop-color="#edf0f5"/>
+    </linearGradient>
+    <linearGradient id="node" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c3e42"/>
+      <stop offset="100%" stop-color="#2e3034"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect width="1120" height="250" rx="18" fill="url(#bg)" stroke="#d8dde6"/>
+  <line x1="120" y1="115" x2="1000" y2="115" stroke="#c8ced8" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <g font-family="Arial,Helvetica,sans-serif" text-anchor="middle" filter="url(#cardShadow)">
+    <g>
+      <rect x="34" y="54" width="224" height="122" rx="12" fill="url(#node)"/>
+      <rect x="288" y="54" width="224" height="122" rx="12" fill="url(#node)"/>
+      <rect x="542" y="54" width="224" height="122" rx="12" fill="url(#node)"/>
+      <rect x="796" y="54" width="290" height="122" rx="12" fill="url(#node)" stroke="#ff283e" stroke-opacity="0.5"/>
+    </g>
+  </g>
+
+  <g font-family="Arial,Helvetica,sans-serif" text-anchor="middle">
+    <text x="146" y="88" font-size="11" font-weight="700" fill="#ff5464" letter-spacing="0.8">1 · INTAKE &amp; RETAIN</text>
+    <text x="146" y="114" font-size="13" font-weight="700" fill="#ffffff">New Outage Reported</text>
+    <text x="146" y="136" font-size="10.5" fill="#c2c6ce">Service, severity, error logs</text>
+    <text x="146" y="153" font-size="10" fill="#9ea3ac">Saved locally + Hindsight bank</text>
+
+    <text x="400" y="88" font-size="11" font-weight="700" fill="#ff5464" letter-spacing="0.8">2 · RECALL &amp; CURATE</text>
+    <text x="400" y="114" font-size="13" font-weight="700" fill="#ffffff">Past Outage Retrieval</text>
+    <text x="400" y="136" font-size="10.5" fill="#c2c6ce">Deduplicate &amp; classify causes</text>
+    <text x="400" y="153" font-size="10" fill="#9ea3ac">Worked vs Failed vs Risky fixes</text>
+
+    <text x="654" y="88" font-size="11" font-weight="700" fill="#ff5464" letter-spacing="0.8">3 · GROUNDED REASONING</text>
+    <text x="654" y="114" font-size="13" font-weight="700" fill="#ffffff">Groq AI Investigation</text>
+    <text x="654" y="136" font-size="10.5" fill="#c2c6ce">Cites retrieved INC-* IDs</text>
+    <text x="654" y="153" font-size="10" fill="#9ea3ac">Calibrates confidence &amp; gaps</text>
+
+    <text x="941" y="88" font-size="11" font-weight="700" fill="#46d697" letter-spacing="0.8">4 · VERIFY &amp; LEARN</text>
+    <text x="941" y="114" font-size="13" font-weight="700" fill="#ffffff">Engineer Feedback Retained</text>
+    <text x="941" y="136" font-size="10.5" fill="#c2c6ce">Record worked / failed / partial</text>
+    <text x="941" y="153" font-size="10" fill="#9ea3ac">Improves future investigations</text>
+  </g>
+
+  <!-- Animated signal pulse traveling across the 4 stages -->
+  <circle cx="146" cy="115" r="5" fill="#ff1f36">
+    <animate attributeName="cx" values="146;400;654;941;146" dur="5.2s" repeatCount="indefinite"/>
+    <animate attributeName="fill" values="#ff1f36;#ff1f36;#ff1f36;#46d697;#ff1f36" dur="5.2s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Return feedback loop arc -->
+  <path d="M941 176 C941 224, 146 224, 146 176" fill="none" stroke="#ff283e" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.7"/>
+  <text x="543" y="218" font-family="Arial,Helvetica,sans-serif" font-size="10.5" font-weight="700" fill="#3a3d42" text-anchor="middle">Verified Fix Outcome Loop (Hindsight Retain → Future Recall)</text>
+</svg>
