@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import logging
 from pathlib import Path
 from typing import Any
@@ -10,9 +11,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
+from .agent import run_agent
+from .assistant import AssistantToolValidationError, run_assistant_chat
 from .llm import GroqReasoningService, describe_exception
 from .memory import HindsightMemoryService
 from .models import (
+    AgentRunRequest,
+    AssistantChatRequest,
     FeedbackCreate,
     IncidentCreate,
     InvestigationRequest,
@@ -40,11 +45,47 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept"],
 )
+
+
+@app.middleware("http")
+async def restrict_api_to_loopback(request: Request, call_next):
+    if request.url.path == "/api" or request.url.path.startswith("/api/"):
+        client = request.client
+        forwarded_headers = any(
+            name == "forwarded"
+            or name == "x-real-ip"
+            or name.startswith("x-forwarded-")
+            for name in request.headers
+        )
+        try:
+            is_loopback = client is not None and ipaddress.ip_address(client.host).is_loopback
+        except ValueError:
+            is_loopback = False
+        if not is_loopback or forwarded_headers:
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "detail": (
+                        "CIPHER API is local-only. Remote access requires a separately "
+                        "authenticated deployment gateway."
+                    )
+                },
+            )
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
 
 store = IncidentStore(settings.data_file)
 memory = HindsightMemoryService(settings)
@@ -70,14 +111,24 @@ async def runtime_error_handler(_: Request, exc: RuntimeError):
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    freellmapi_configured = settings.freellmapi_configured()
+    groq_configured = settings.groq_configured()
+    primary_provider = "freellmapi" if freellmapi_configured else "groq"
+    primary_model = settings.freellmapi_model if freellmapi_configured else settings.groq_model
     return {
         "status": "ok",
         "service": "cipher",
         "hindsight_configured": memory.configured,
-        "groq_configured": llm.configured,
+        "groq_configured": groq_configured,
+        "freellmapi_configured": freellmapi_configured,
+        "llm_configured": freellmapi_configured or groq_configured,
         "bank_id": settings.hindsight_bank_id,
         "model": settings.groq_model,
-        "data_file": settings.data_file,
+        "primary_provider": primary_provider,
+        "primary_model": primary_model,
+        "fallback_model": settings.groq_fallback_model,
+        "groq_primary_model": settings.groq_model,
+        "storage_backend": "sqlite",
     }
 
 
@@ -92,7 +143,7 @@ def hindsight_health() -> dict[str, Any]:
 
 @app.get("/api/health/groq")
 def groq_health() -> dict[str, Any]:
-    if not llm.configured:
+    if not settings.groq_configured():
         raise HTTPException(status_code=503, detail={"configured": False, "ok": False, "error": "GROQ_API_KEY missing"})
     try:
         client = llm.client()
@@ -103,12 +154,18 @@ def groq_health() -> dict[str, Any]:
             mid = getattr(m, "id", None)
             if mid:
                 available.append(mid)
-        model_ok = settings.groq_model in available if available else None
+        primary_ok = settings.groq_model in available if available else None
+        fallback_model = settings.groq_fallback_model
+        fallback_ok = fallback_model in available if available and fallback_model else None
         return {
             "configured": True,
             "ok": True,
             "configured_model": settings.groq_model,
-            "configured_model_available": model_ok,
+            "configured_primary_model": settings.groq_model,
+            "configured_fallback_model": fallback_model,
+            "configured_model_available": primary_ok,
+            "configured_primary_model_available": primary_ok,
+            "configured_fallback_model_available": fallback_ok,
             "available_models_sample": available[:20],
         }
     except Exception as e:
@@ -134,7 +191,7 @@ def create_incident(payload: IncidentCreate) -> dict[str, Any]:
 
 @app.get("/api/incidents")
 def list_incidents() -> dict[str, Any]:
-    return {"incidents": store.list_incidents()}
+    return {"incidents": store.list_incidents_compact()}
 
 
 @app.get("/api/incidents/{incident_id}")
@@ -143,6 +200,58 @@ def get_incident(incident_id: str) -> dict[str, Any]:
     if not incident:
         raise HTTPException(status_code=404, detail="Incident not found")
     return {"incident": incident}
+
+@app.post("/api/agent/incidents/{incident_id}/run")
+def run_autonomous_agent(incident_id: str, req: AgentRunRequest) -> dict[str, Any]:
+    if not llm.configured:
+        raise HTTPException(status_code=503, detail="No LLM provider is configured. Configure FreeLLMAPI or Groq.")
+    if not store.get_incident(incident_id):
+        raise HTTPException(status_code=404, detail="Incident not found")
+    result = run_agent(incident_id=incident_id, store=store, memory=memory, llm=llm, max_steps=req.max_steps)
+    if result.get("status") == "failed":
+        raise HTTPException(status_code=502, detail=result)
+    return result
+
+
+@app.post("/api/assistant/chat")
+def assistant_chat(req: AssistantChatRequest) -> dict[str, Any]:
+    if not llm.configured:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "Groq is not configured. Set GROQ_API_KEY in .env."},
+        )
+    try:
+        return run_assistant_chat(
+            message=req.message,
+            history=[t.model_dump() for t in req.history],
+            incident_id=req.incident_id,
+            store=store,
+            memory=memory,
+            llm=llm,
+        )
+    except AssistantToolValidationError as e:
+        logger.warning("Assistant returned an invalid tool call: %s", e)
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "error": "Groq returned an invalid assistant tool call",
+                "message": str(e),
+                "tool_name": e.tool_name,
+                "available_tools": list(e.supplied_names),
+            },
+        )
+    except Exception as e:
+        err = describe_exception(e)
+        logger.error("Assistant chat failed: %s | %s", err.get("type"), err.get("detail") or err.get("message"))
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "Assistant reasoning failed",
+                "model": settings.groq_model,
+                "groq_error": err,
+            },
+        )
+
 
 
 @app.post("/api/incidents/{incident_id}/investigate")
@@ -158,7 +267,12 @@ def investigate_incident(incident_id: str, req: InvestigationRequest) -> dict[st
     if req.use_memory:
         try:
             memory.ensure_bank()
-            recall_payload = memory.recall_incidents(query, budget=req.budget, max_tokens=req.max_tokens)
+            recall_payload = memory.recall_incidents(
+                query,
+                budget=req.budget,
+                max_tokens=req.max_tokens,
+                exclude_incident_id=incident_id,
+            )
             recalled = recall_payload.get("results", [])
         except Exception as e:
             logger.exception("Hindsight recall failed")
@@ -233,7 +347,12 @@ def evaluate_incident(incident_id: str, req: InvestigationRequest) -> dict[str, 
     # Memory-enabled run (real Hindsight)
     try:
         memory.ensure_bank()
-        recall_payload = memory.recall_incidents(query, budget=req.budget, max_tokens=req.max_tokens)
+        recall_payload = memory.recall_incidents(
+            query,
+            budget=req.budget,
+            max_tokens=req.max_tokens,
+            exclude_incident_id=incident_id,
+        )
         recalled = recall_payload.get("results", [])
     except Exception as e:
         logger.exception("Hindsight recall failed during evaluation")
@@ -310,7 +429,7 @@ def evaluate_incident(incident_id: str, req: InvestigationRequest) -> dict[str, 
     }
 
     # Store evaluation as an investigation record for auditability.
-    store.add_investigation(incident_id, {
+    stored = store.add_investigation(incident_id, {
         "type": "evaluation",
         "query": query,
         "memory_enabled": True,
@@ -321,6 +440,9 @@ def evaluate_incident(incident_id: str, req: InvestigationRequest) -> dict[str, 
         "analysis": with_memory,
         "evaluation": result,
     })
+    if not stored:
+        raise HTTPException(status_code=404, detail="Incident not found when saving evaluation")
+    result["investigation_id"] = stored["investigation_id"]
     return result
 
 
@@ -355,7 +477,7 @@ def submit_feedback(incident_id: str, payload: FeedbackCreate) -> dict[str, Any]
 
 @app.get("/api/analytics")
 def analytics() -> dict[str, Any]:
-    return {"analytics": store.analytics(), "incidents": store.list_incidents()}
+    return {"analytics": store.analytics(), "incidents": store.list_incidents_compact()}
 
 # ---------- Organizational Memory / Knowledge (Phase 1) ----------
 @app.post("/api/knowledge", status_code=201)
@@ -532,7 +654,7 @@ def ask_project(project_id: str, payload: ProjectAskRequest) -> dict[str, Any]:
 # ---------- Proactive Intelligence (Phase 4) ----------
 @app.get("/api/proactive")
 def proactive_intelligence() -> dict[str, Any]:
-    incidents = store.list_incidents()
+    incidents = store.list_incidents_compact()
     meetings = store.list_meetings()
     projects = store.list_projects()
     updates = store.list_project_updates()

@@ -18,6 +18,9 @@
     projectUpdates: [],
     signals: [],
     summary: null,
+    conversations: [],
+    activeConversationId: null,
+    chatBusy: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -31,6 +34,96 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function verificationScopeLabel(value) {
+    if (value === "verified_production") return "Production verified";
+    if (value === "verified_synthetic") return "Synthetic verified";
+    return "Unverified";
+  }
+
+  function verificationScopeClass(value) {
+    if (value === "verified_production") return "worked";
+    if (value === "verified_synthetic") return "risky";
+    return "hypothesis";
+  }
+
+  function syntheticProvenanceText(item) {
+    if (item.synthetic_provenance_known === true) {
+      return item.synthetic ? "synthetic" : "";
+    }
+    return item.synthetic ? "synthetic; provenance unknown" : "provenance unknown";
+  }
+
+  function syntheticProvenanceBadge(item) {
+    const label = syntheticProvenanceText(item);
+    if (!label) return "";
+    const className = item.synthetic_provenance_known === true ? "badge-muted" : "badge-warn";
+    return `<span class="badge ${className}">${escapeHtml(label)}</span>`;
+  }
+
+  function renderSafeMarkdown(raw) {
+    const escaped = escapeHtml(raw || "");
+    const blocks = [];
+    const withPlaceholders = escaped.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+      const idx = blocks.length;
+      blocks.push(`<pre><code>${code.trim()}</code></pre>`);
+      return `@@CODEBLOCK_${idx}@@`;
+    });
+
+    const lines = withPlaceholders.split(/\r?\n/);
+    const out = [];
+    let inUl = false;
+    let inOl = false;
+
+    const closeLists = () => {
+      if (inUl) { out.push("</ul>"); inUl = false; }
+      if (inOl) { out.push("</ol>"); inOl = false; }
+    };
+
+    const formatInline = (s) => s
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      const cbMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+      if (cbMatch) {
+        closeLists();
+        out.push(blocks[Number(cbMatch[1])]);
+        continue;
+      }
+      if (!trimmed) {
+        closeLists();
+        continue;
+      }
+      const hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+      if (hMatch) {
+        closeLists();
+        const level = hMatch[1].length;
+        out.push(`<h${level}>${formatInline(hMatch[2])}</h${level}>`);
+        continue;
+      }
+      const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
+      if (ulMatch) {
+        if (inOl) { out.push("</ol>"); inOl = false; }
+        if (!inUl) { out.push("<ul>"); inUl = true; }
+        out.push(`<li>${formatInline(ulMatch[1])}</li>`);
+        continue;
+      }
+      const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+      if (olMatch) {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+        if (!inOl) { out.push("<ol>"); inOl = true; }
+        out.push(`<li>${formatInline(olMatch[1])}</li>`);
+        continue;
+      }
+      closeLists();
+      out.push(`<p>${formatInline(trimmed)}</p>`);
+    }
+    closeLists();
+    return `<div class="md-body">${out.join("")}</div>`;
   }
 
   function fmtDate(iso) {
@@ -81,7 +174,11 @@
       const detail = data?.detail;
       let msg;
       if (typeof detail === "string") msg = detail;
-      else if (detail && typeof detail === "object") msg = detail.error || detail.message || JSON.stringify(detail);
+      else if (detail && typeof detail === "object") {
+        const detailError = detail.error;
+        msg = (typeof detailError === "string" ? detailError : detailError?.message)
+          || detail.message || detail.summary || JSON.stringify(detail);
+      }
       else msg = data?.message || `Request failed (${res.status})`;
       const err = new Error(msg);
       err.status = res.status;
@@ -126,10 +223,14 @@
   function showView(name) {
     $$(".view").forEach(v => v.classList.toggle("hidden", v.id !== `view-${name}`));
     $$(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.view === name));
+    const sidebar = $("sidebar");
+    const backdrop = $("sidebarBackdrop");
+    if (sidebar) sidebar.classList.remove("open");
+    if (backdrop) backdrop.classList.add("hidden");
     const titles = {
       overview: ["Operations Overview", "Monitor incidents, retrieve past experience, and ground recommendations in real memory."],
       memory: ["Organizational Memory", "Store and retrieve organizational knowledge with real Hindsight memory."],
-      assistant: ["AI Assistant", "Ask questions answered from real Hindsight recall with Groq reasoning and evidence."],
+      assistant: ["CIPHER AI Assistant", "Investigate incidents, recall organizational memory, and query live CIPHER data."],
       submit: ["New Incident", "Report an incident and retain it in Hindsight for future investigations."],
       investigate: ["Investigate", "Recall relevant memories from Hindsight and generate evidence-based recommendations."],
       history: ["Incident History", "Review reported incidents, investigations, and verified outcomes."],
@@ -296,7 +397,7 @@
     tbody.innerHTML = items.map(inc => `
       <tr>
         <td class="mono-cell">${escapeHtml(inc.incident_id)}</td>
-        <td class="title-cell">${escapeHtml(shortText(inc.title, 60))}${inc.synthetic ? ' <span class="badge badge-muted">synthetic</span>' : ''}</td>
+        <td class="title-cell">${escapeHtml(shortText(inc.title, 60))}${syntheticProvenanceBadge(inc)}</td>
         <td>${escapeHtml(inc.affected_service || "—")}</td>
         <td class="${severityClass(inc.severity)}">${escapeHtml(inc.severity || "—")}</td>
         <td>${statusBadge(inc.status)}</td>
@@ -326,7 +427,7 @@
         <td class="${severityClass(inc.severity)}">${escapeHtml(inc.severity || "—")}</td>
         <td>${statusBadge(inc.status)}</td>
         <td class="muted">${escapeHtml(fmtDate(inc.created_at))}</td>
-        <td>${inc.synthetic ? '<span class="badge badge-muted">synthetic</span>' : '<span class="muted">—</span>'}</td>
+        <td>${syntheticProvenanceBadge(inc) || '<span class="muted">—</span>'}</td>
         <td><button class="btn btn-ghost btn-sm" data-investigate="${escapeHtml(inc.incident_id)}">Investigate</button></td>
       </tr>
     `).join("");
@@ -349,10 +450,18 @@
       sel.innerHTML = `<option value="">No incidents available</option>`;
       return;
     }
-    sel.innerHTML = `<option value="">Select an incident…</option>` + items.map(inc => {
-      const label = `${inc.incident_id} — ${shortText(inc.title, 60)} (${inc.affected_service})${inc.synthetic ? " [synthetic]" : ""}`;
+    const optsHtml = items.map(inc => {
+      const provenance = syntheticProvenanceText(inc);
+      const label = `${inc.incident_id} — ${shortText(inc.title, 60)} (${inc.affected_service})${provenance ? ` [${provenance}]` : ""}`;
       return `<option value="${escapeHtml(inc.incident_id)}">${escapeHtml(label)}</option>`;
     }).join("");
+    sel.innerHTML = `<option value="">Select an incident…</option>` + optsHtml;
+    const chatSel = $("chatIncidentSelect");
+    if (chatSel) {
+      const prev = chatSel.value;
+      chatSel.innerHTML = `<option value="">None (general organizational query)</option>` + optsHtml;
+      if (prev && items.some(i => i.incident_id === prev)) chatSel.value = prev;
+    }
     if (current && items.some(i => i.incident_id === current)) {
       sel.value = current;
       state.selectedIncidentId = current;
@@ -384,7 +493,7 @@
             <div class="detail-id">${escapeHtml(inc.incident_id)}</div>
             <h3 class="detail-title">${escapeHtml(inc.title)}</h3>
           </div>
-          <div>${statusBadge(inc.status)} ${inc.synthetic ? '<span class="badge badge-muted">synthetic</span>' : ''}</div>
+          <div>${statusBadge(inc.status)} ${syntheticProvenanceBadge(inc)}</div>
         </div>
         <div class="detail-meta">
           <span><strong>Service:</strong> ${escapeHtml(inc.affected_service || "—")}</span>
@@ -523,7 +632,17 @@
       if (detail.hindsight_error_detail) extra += `<div style="margin-top:8px"><strong>Hindsight detail:</strong> ${escapeHtml(formatErrorValue(detail.hindsight_error_detail))}</div>`;
       if (detail.groq_error) extra += `<div style="margin-top:8px"><strong>Groq error:</strong> ${escapeHtml(formatErrorValue(detail.groq_error))}</div>`;
       if (detail.hint) extra += `<div style="margin-top:8px"><strong>Hint:</strong> ${escapeHtml(detail.hint)}</div>`;
-      if (detail.error && detail.error !== err.message) extra += `<div style="margin-top:8px">${escapeHtml(detail.error)}</div>`;
+      const agentError = detail.error && typeof detail.error === "object" ? detail.error : null;
+      if (agentError?.category) extra += `<div style="margin-top:8px"><strong>Failure category:</strong> ${escapeHtml(agentError.category)}</div>`;
+      if (agentError?.provider_attempts?.length) {
+        const attempts = agentError.provider_attempts.map(attempt => {
+          const models = attempt.models?.length ? ` (${attempt.models.join(", ")})` : "";
+          const status = attempt.status_code ? `, HTTP ${attempt.status_code}` : "";
+          return `${attempt.provider || "provider"}${attempt.model ? ` / ${attempt.model}` : ""}${models}${status}`;
+        });
+        extra += `<div style="margin-top:8px"><strong>Provider attempts:</strong> ${escapeHtml(attempts.join("; "))}</div>`;
+      }
+      if (typeof detail.error === "string" && detail.error !== err.message) extra += `<div style="margin-top:8px">${escapeHtml(detail.error)}</div>`;
     }
     return `<div class="warn-box"><h3>${escapeHtml(title)}</h3><p style="margin:0;font-size:13px;color:#6a3a3a;line-height:1.7">${escapeHtml(err.message)}${extra}</p></div>`;
   }
@@ -575,14 +694,18 @@
     `;
 
     if (evidenceSummary) {
+      const verificationCounts = evidenceSummary.verification_classification_counts || {};
       html += `
         <div class="result-section">
           <h3>Evidence quality (deduplicated)</h3>
           <div class="rec-meta">
             <span class="pill info">distinct IDs: ${escapeHtml(String(evidenceSummary.distinct_incident_ids?.length ?? 0))}</span>
-            <span class="tag worked">verified root causes: ${escapeHtml(String(evidenceSummary.verified_root_cause_count ?? 0))}</span>
-            <span class="tag worked">successful fixes: ${escapeHtml(String(evidenceSummary.successful_fix_count ?? 0))}</span>
-            <span class="tag failed">failed fixes: ${escapeHtml(String(evidenceSummary.failed_fix_count ?? 0))}</span>
+            <span class="tag worked">Production verified: ${escapeHtml(String(verificationCounts.verified_production ?? 0))}</span>
+            <span class="tag risky">Synthetic verified: ${escapeHtml(String(verificationCounts.verified_synthetic ?? 0))}</span>
+            <span class="tag hypothesis">Unverified: ${escapeHtml(String(verificationCounts.unverified_observation ?? 0))}</span>
+            <span class="tag">explicit root-cause records: ${escapeHtml(String(evidenceSummary.verified_root_cause_count ?? 0))}</span>
+            <span class="tag">explicit fix records: ${escapeHtml(String(evidenceSummary.successful_fix_count ?? 0))}</span>
+            <span class="tag failed">reported failed fixes: ${escapeHtml(String(evidenceSummary.failed_fix_count ?? 0))}</span>
             <span class="tag risky">risky mitigations: ${escapeHtml(String(evidenceSummary.risky_temporary_mitigation_count ?? 0))}</span>
             <span class="tag hypothesis">unverified/hypotheses: ${escapeHtml(String((evidenceSummary.hypothesis_count ?? 0) + (evidenceSummary.unverified_observation_count ?? 0)))}</span>
             <span class="pill warn">duplicates dropped: ${escapeHtml(String(evidenceSummary.duplicate_count ?? 0))}</span>
@@ -601,7 +724,8 @@
             <p><strong>Evidence:</strong> ${escapeHtml(c.evidence || "No evidence provided.")}</p>
             <div class="rec-meta">
               <span class="pill ${c.confidence === "high" ? "good" : c.confidence === "medium" ? "warn" : "bad"}">confidence: ${escapeHtml(c.confidence || "low")}</span>
-              <span class="tag ${c.evidence_status === "verified" ? "worked" : c.evidence_status === "failed" ? "failed" : "hypothesis"}">${escapeHtml(c.evidence_status || "hypothesis")}</span>
+              <span class="tag ${verificationScopeClass(c.verification_classification)}">${escapeHtml(verificationScopeLabel(c.verification_classification))}</span>
+              ${c.evidence_status === "failed" ? '<span class="tag failed">reported failed evidence</span>' : ""}
               ${(c.based_on_incident_ids || []).length
                 ? (c.based_on_incident_ids || []).map(id => `<span class="tag id">${escapeHtml(id)}</span>`).join("")
                 : `<span class="tag hypothesis">no historical ID cited</span>`}
@@ -626,8 +750,8 @@
         <h3>Recommended fixes</h3>
         ${fixes.length ? `<div class="card-list">${fixes.map(f => {
           const ev = f.evidence_type || "hypothesis";
-          const evClass = ev === "historical_verified" ? "worked" : ev === "historical_failed" ? "failed" : ev === "historical_partial" ? "risky" : "hypothesis";
-          const evLabel = ev === "historical_verified" ? "successful fix (verified)" : ev === "historical_failed" ? "failed fix (caution)" : ev === "historical_partial" ? "partial / risky" : ev === "unverified_observation" ? "unverified observation" : "hypothesis";
+          const evClass = ev === "historical_verified" ? "worked" : ev === "historical_synthetic" || ev === "historical_partial" ? "risky" : ev === "historical_failed" ? "failed" : "hypothesis";
+          const evLabel = ev === "historical_verified" ? verificationScopeLabel(f.verification_classification) : ev === "historical_synthetic" ? "Synthetic verified" : ev === "historical_failed" ? "failed fix (caution)" : ev === "historical_partial" ? "partial / risky" : ev === "unverified_observation" ? "Unverified" : "hypothesis";
           return `
           <div class="rec-card">
             <h4>${escapeHtml(f.fix || "")}</h4>
@@ -698,8 +822,9 @@
           <div class="memory-meta">
             ${m.incident_id ? `<span class="tag id">${escapeHtml(m.incident_id)}</span>` : `<span class="tag">no incident_id</span>`}
             ${m.record_type ? `<span class="tag">${escapeHtml(m.record_type)}</span>` : ""}
+            ${m.service ? `<span class="tag">service: ${escapeHtml(m.service)}</span>` : ""}
             ${m.evidence_class ? `<span class="tag ${m.verified ? "worked" : m.evidence_class === "failed_fix" ? "failed" : m.evidence_class === "risky_temporary_mitigation" ? "risky" : "hypothesis"}">${escapeHtml(m.evidence_class.replaceAll("_", " "))}</span>` : ""}
-            ${m.verified ? `<span class="tag worked">verified</span>` : ""}
+            <span class="tag ${verificationScopeClass(m.verification_classification)}">${verificationScopeLabel(m.verification_classification)}</span>
             ${m.outcome ? `<span class="tag ${m.outcome === "worked" ? "worked" : m.outcome === "failed" ? "failed" : ""}">outcome: ${escapeHtml(m.outcome)}</span>` : ""}
             ${m.requires_engineer_approval ? `<span class="tag risky">needs approval</span>` : ""}
             ${m.document_id ? `<span class="tag">doc: ${escapeHtml(shortText(m.document_id, 36))}</span>` : ""}
@@ -755,8 +880,9 @@
           <span class="pill info">A/B evaluation</span>
           <span class="pill good">Memory-enabled recalled: ${memRun.recalled_count ?? memories.length}</span>
           <span class="pill warn">Memory-disabled recalled: ${noMemRun.recalled_count ?? 0}</span>
+          ${data.investigation_id ? `<span class="pill">Saved comparison: ${escapeHtml(data.investigation_id)}</span>` : ""}
         </div>
-        <div class="result-summary">Comparison of two real Groq runs for the same incident: one with Hindsight recall enabled, one with memory disabled. This demonstrates how retrieved experience changes recommendations.</div>
+        <div class="result-summary">Two real Groq runs use the same incident: one with actual Hindsight recall and one without memory. This is a qualitative comparison, not an accuracy benchmark; model outputs can vary.</div>
       </div>
       <div class="result-section">
         <h3>Side-by-side comparison</h3>
@@ -775,6 +901,10 @@
     `;
     $("investigationResult").className = "investigation-result";
     $("investigationResult").innerHTML = html;
+    if (data.investigation_id) {
+      $("feedbackInvestigationId").value = data.investigation_id;
+      $("feedbackInvestigationLabel").value = data.investigation_id;
+    }
   }
   // ---------- Submit incident ----------
   async function handleIncidentSubmit(e) {
@@ -826,10 +956,17 @@
       outcome: String(fd.get("outcome") || "").trim(),
       root_cause: String(fd.get("root_cause") || "").trim(),
       fix_applied: String(fd.get("fix_applied") || "").trim(),
+      verified_root_cause: String(fd.get("verified_root_cause") || "").trim() || null,
+      verified_fix: String(fd.get("verified_fix") || "").trim() || null,
       investigation_steps: String(fd.get("investigation_steps") || "").trim(),
       notes: String(fd.get("notes") || "").trim(),
       investigation_id: String(fd.get("investigation_id") || "").trim() || null,
     };
+
+    if (payload.verified_fix && payload.outcome !== "worked") {
+      toast('A verified fix can only be supplied when the outcome is "Worked".', "error");
+      return;
+    }
 
     setBusy(btn, true, "Save outcome & retain learning", "Saving feedback…");
     try {
@@ -1200,10 +1337,354 @@
     }
   }
 
+  // ---------- Conversational AI Assistant ----------
+  function getActiveConversation() {
+    let conv = state.conversations.find(c => c.id === state.activeConversationId);
+    if (!conv) {
+      conv = {
+        id: `conv-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+        title: "New conversation",
+        messages: [],
+      };
+      state.conversations.unshift(conv);
+      state.activeConversationId = conv.id;
+    }
+    return conv;
+  }
+
+  function startNewChat() {
+    state.activeConversationId = null;
+    getActiveConversation();
+    renderChatHistory();
+    renderChatMessages();
+    const input = $("chatInput");
+    if (input) input.focus();
+    showView("assistant");
+  }
+
+  function renderChatHistory() {
+    const list = $("chatHistoryList");
+    if (!list) return;
+    const populated = state.conversations.filter(c => c.messages.length > 0);
+    if (!populated.length) {
+      list.innerHTML = `<div class="chat-history-empty">No conversations yet</div>`;
+      return;
+    }
+    list.innerHTML = populated.slice(0, 12).map(c => `
+      <button type="button" class="chat-history-item ${c.id === state.activeConversationId ? "active" : ""}" data-conv-id="${escapeHtml(c.id)}">
+        ${escapeHtml(shortText(c.title, 34))}
+      </button>
+    `).join("");
+    $$(".chat-history-item", list).forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeConversationId = btn.dataset.convId;
+        renderChatHistory();
+        renderChatMessages();
+        showView("assistant");
+      });
+    });
+  }
+
+  function renderChatEvidence(items) {
+    const records = (Array.isArray(items) ? items : []).filter(item => item && typeof item === "object").slice(0, 8);
+    if (!records.length) return "";
+    return `
+      <details class="chat-evidence">
+        <summary>Retrieved Hindsight evidence (${records.length})</summary>
+        <div class="chat-evidence-list">
+          ${records.map(item => {
+            const sourceId = item.incident_id || item.document_id || item.source_id;
+            const details = [
+              item.record_type ? escapeHtml(item.record_type) : "",
+              item.service ? `service: ${escapeHtml(item.service)}` : "",
+              item.outcome ? `outcome: ${escapeHtml(item.outcome)}` : "",
+            ].filter(Boolean).join(" · ");
+            return `<div class="chat-evidence-item">
+              <strong>${escapeHtml(sourceId || "Source ID unavailable")}</strong>
+              ${details ? `<span>${details}</span>` : ""}
+              ${item.text ? `<p>${escapeHtml(shortText(item.text, 360))}</p>` : ""}
+            </div>`;
+          }).join("")}
+        </div>
+      </details>
+    `;
+  }
+
+  function renderChatMessages() {
+    const conv = getActiveConversation();
+    const box = $("chatMessages");
+    const welcome = $("chatWelcome");
+    const scroll = $("chatScroll");
+    if (!box) return;
+    if (welcome) welcome.classList.toggle("hidden", conv.messages.length > 0);
+
+    box.innerHTML = conv.messages.map((m, messageIndex) => {
+      if (m.role === "user") {
+        return `<div class="chat-row chat-row-user"><div class="chat-bubble">${escapeHtml(m.content)}</div><div class="chat-avatar chat-avatar-user">U</div></div>`;
+      }
+      if (m.error) {
+        return `<div class="chat-row chat-row-error"><div class="chat-avatar chat-avatar-ai">!</div><div class="chat-bubble"><strong>Error:</strong> ${escapeHtml(m.content)}</div></div>`;
+      }
+      const chips = [];
+      if (m.hindsightUsed) chips.push(`<span class="chat-chip ok">Hindsight memory</span>`);
+      if (m.investigatedIncidentId) chips.push(`<span class="chat-chip ok">Saved investigation: ${escapeHtml(m.investigatedIncidentId)}</span>`);
+      for (const t of (m.toolCalls || [])) {
+        chips.push(`<span class="chat-chip">${escapeHtml(t.tool || "tool")}</span>`);
+      }
+      const meta = chips.length ? `<div class="chat-meta">${chips.join("")}</div>` : "";
+      const evidence = renderChatEvidence(m.evidence);
+      const copyButton = `<div class="chat-actions"><button type="button" class="chat-copy-btn" data-copy-conversation="${escapeHtml(conv.id)}" data-copy-index="${messageIndex}">Copy response</button></div>`;
+      return `<div class="chat-row chat-row-ai"><div class="chat-avatar chat-avatar-ai">C</div><div class="chat-bubble">${renderSafeMarkdown(m.content)}${evidence}${meta}${copyButton}</div></div>`;
+    }).join("");
+
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  function setChatBusy(busy, label = "Querying CIPHER data, Hindsight memory & Groq…") {
+    state.chatBusy = busy;
+    const thinking = $("chatThinking");
+    const thinkingText = $("chatThinkingText");
+    const sendBtn = $("chatSendBtn");
+    const invBtn = $("chatInvestigateBtn");
+    if (thinkingText) thinkingText.textContent = label;
+    if (thinking) thinking.classList.toggle("hidden", !busy);
+    if (sendBtn) sendBtn.disabled = busy;
+    if (invBtn) invBtn.disabled = busy;
+    const scroll = $("chatScroll");
+    if (busy && scroll) scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  function normalizeChatHistoryContent(value, incidentId) {
+    let content = String(value || "").trim();
+    if (incidentId) {
+      const contextPrefix = /^\s*\[Active incident context:\s*([^\]]+)\]\s*/i;
+      while (true) {
+        const match = content.match(contextPrefix);
+        if (!match || match[1].trim().toLowerCase() !== incidentId.toLowerCase()) break;
+        content = content.slice(match[0].length);
+      }
+    }
+    if (content.length <= 4000) return content;
+
+    const segments = [];
+    for (const line of content.split(/\r?\n+/)) {
+      const sentences = line.match(/[^.!?]+[.!?]?/g) || [line];
+      for (const sentence of sentences) {
+        const part = sentence.trim();
+        if (!part) continue;
+        let start = 0;
+        while (start < part.length) {
+          let end = Math.min(start + 700, part.length);
+          if (end < part.length) {
+            const boundary = part.lastIndexOf(" ", end);
+            if (boundary > start + 350) end = boundary;
+          }
+          segments.push(part.slice(start, end).trim());
+          start = end;
+        }
+      }
+    }
+    if (!segments.length) return content.slice(0, 4000);
+
+    const important = /root cause|conclusion|summary|recommendation|recommended|fix|evidence|verified|failed|worked|uncertain|confidence|next steps?|action item|(?:INC|INV|KNOW|MTG|PRJ)-[A-Z0-9-]+/ig;
+    const scores = segments.map(segment => (segment.match(important) || []).length);
+    const ranked = segments.map((_, index) => index)
+      .sort((a, b) => scores[b] - scores[a] || b - a);
+    const selected = new Set([0, segments.length - 1]);
+    for (const index of ranked) {
+      if (scores[index] > 0) selected.add(index);
+    }
+
+    const header = "[Earlier message shortened; literal excerpts retained]\n";
+    const budget = 4000 - header.length;
+    const excerpts = [];
+    for (const index of [...selected].sort((a, b) => a - b)) {
+      const used = excerpts.reduce((total, excerpt) => total + excerpt.length, 0)
+        + Math.max(0, excerpts.length - 1);
+      const available = budget - used - (excerpts.length ? 1 : 0);
+      if (available <= 0) break;
+      let excerpt = segments[index];
+      if (excerpt.length > available) {
+        if (available <= 6) excerpt = excerpt.slice(0, available);
+        else {
+          const side = Math.floor((available - 5) / 2);
+          excerpt = `${excerpt.slice(0, side)} ... ${excerpt.slice(-side)}`;
+        }
+      }
+      excerpts.push(excerpt);
+    }
+    return header + excerpts.join("\n");
+  }
+
+  function normalizeChatHistory(messages, incidentId) {
+    return messages
+      .filter(m => !m.error && (m.role === "user" || m.role === "assistant"))
+      .slice(-10)
+      .map(m => ({
+        role: m.role,
+        content: normalizeChatHistoryContent(m.content, incidentId),
+      }));
+  }
+
+  async function sendChatMessage(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text || state.chatBusy) return;
+    const conv = getActiveConversation();
+    const incidentId = ($("chatIncidentSelect")?.value || "").trim() || null;
+    const priorHistory = normalizeChatHistory(conv.messages, incidentId);
+
+    if (conv.messages.length === 0) {
+      conv.title = text;
+    }
+    conv.messages.push({ role: "user", content: text });
+    const input = $("chatInput");
+    if (input) { input.value = ""; input.style.height = "auto"; }
+    renderChatHistory();
+    renderChatMessages();
+    setChatBusy(true);
+
+    try {
+      const res = await api("/api/assistant/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: text, history: priorHistory, incident_id: incidentId }),
+      });
+      conv.messages.push({
+        role: "assistant",
+        content: res.reply || "No response generated.",
+        toolCalls: res.tool_calls || [],
+        hindsightUsed: Boolean(res.hindsight_used),
+        evidence: res.evidence || [],
+        investigatedIncidentId: res.investigated_incident_id || null,
+      });
+      if (res.investigated_incident_id) {
+        await loadIncidents();
+      }
+    } catch (err) {
+      conv.messages.push({
+        role: "assistant",
+        error: true,
+        content: err.message || "Assistant request failed.",
+      });
+      toast(`Assistant error: ${err.message}`, "error");
+    } finally {
+      setChatBusy(false);
+      renderChatMessages();
+    }
+  }
+
+  async function runChatIncidentInvestigation() {
+    const incidentId = ($("chatIncidentSelect")?.value || "").trim();
+    if (!incidentId) {
+      toast("Select an incident in the Incident context dropdown first.", "error");
+      return;
+    }
+    if (state.chatBusy) return;
+    const conv = getActiveConversation();
+    if (conv.messages.length === 0) conv.title = `Investigate ${incidentId}`;
+    conv.messages.push({ role: "user", content: `Run autonomous investigation on ${incidentId}` });
+    renderChatHistory();
+    renderChatMessages();
+    setChatBusy(true, `Running autonomous investigation agent on ${incidentId}…`);
+    try {
+      const res = await api(`/api/agent/incidents/${encodeURIComponent(incidentId)}/run`, {
+        method: "POST",
+        body: JSON.stringify({ max_steps: 5 }),
+      });
+      const invId = res.investigation?.investigation_id || "saved";
+      const recallResult = (res.trace || []).find(t => t.tool === "recall_similar_incidents")?.result;
+      conv.messages.push({
+        role: "assistant",
+        content: res.summary || "Investigation completed.",
+        toolCalls: (res.trace || []).map(t => ({ tool: t.tool })),
+        hindsightUsed: (res.trace || []).some(t => t.tool === "recall_similar_incidents"),
+        evidence: recallResult?.results || [],
+        investigatedIncidentId: `${incidentId} (${invId})`,
+      });
+      await loadIncidents();
+      toast(`Investigation ${invId} saved for ${incidentId}.`, "success");
+    } catch (err) {
+      conv.messages.push({ role: "assistant", error: true, content: err.message || "Investigation failed." });
+      toast(`Investigation failed: ${err.message}`, "error");
+    } finally {
+      setChatBusy(false);
+      renderChatMessages();
+    }
+  }
+
+  async function runAutonomousInvestigationPage() {
+    const incidentId = state.selectedIncidentId;
+    if (!incidentId) {
+      toast("Select an incident first.", "error");
+      return;
+    }
+    const btn = $("runAutonomousBtn");
+    setBusy(btn, true, "Run autonomous agent", "Running agent…");
+    $("investigationBadge").className = "badge badge-warn";
+    $("investigationBadge").textContent = "Autonomous agent running…";
+    try {
+      const res = await api(`/api/agent/incidents/${encodeURIComponent(incidentId)}/run`, {
+        method: "POST",
+        body: JSON.stringify({ max_steps: 5 }),
+      });
+      $("investigationBadge").className = "badge badge-ok";
+      $("investigationBadge").textContent = `Agent: ${res.status || "completed"} (${res.tool_calls || 0} tools)`;
+      $("investigationResult").className = "investigation-result";
+      const providerMap = new Map((res.providers_used || []).map(item => [
+        `${item.provider || ""}:${item.model || ""}`,
+        item,
+      ]));
+      const providerHtml = providerMap.size
+        ? `<div class="detail-block"><div class="detail-label">LLM provider/model</div>
+          <div class="detail-text muted">${Array.from(providerMap.values()).map(item =>
+            `<code>${escapeHtml(item.provider || "provider")}</code> · <code>${escapeHtml(item.model || "unknown model")}</code>`
+          ).join("<br>")}</div></div>`
+        : "";
+      const evidence = res.memory_evidence;
+      const evidenceHtml = evidence && evidence.status === "completed"
+        ? `<div class="detail-block"><div class="detail-label">Hindsight memory evidence</div>
+          <div class="detail-text muted">${escapeHtml(String(evidence.count_returned || 0))} historical records retrieved
+            ${evidence.source_ids?.length ? ` · Sources: ${evidence.source_ids.map(id => `<code>${escapeHtml(id)}</code>`).join(", ")}` : " · No source IDs returned"}
+          </div>
+          ${(evidence.results || []).map(item => {
+            const verification = verificationScopeLabel(
+              item.verification_classification || "unverified_observation"
+            );
+            const verifiedFields = [
+              item.verified_root_cause ? `Root cause metadata: ${item.verified_root_cause}` : "",
+              item.verified_fix ? `Fix metadata: ${item.verified_fix}` : "",
+            ].filter(Boolean);
+            return `<div class="detail-text" style="margin-top:8px">
+              <strong>${escapeHtml(verification.replaceAll("_", " "))}</strong>
+              ${item.source_id ? ` · <code>${escapeHtml(item.source_id)}</code>` : ""}
+              ${item.incident_id ? ` · ${escapeHtml(item.incident_id)}` : ""}
+              <div>${escapeHtml(item.text || "")}</div>
+              ${verifiedFields.map(value => `<div class="muted">${escapeHtml(value)}</div>`).join("")}
+            </div>`;
+          }).join("")}
+        </div>`
+        : `<div class="detail-block"><div class="detail-label">Hindsight memory evidence</div>
+          <div class="detail-text muted">${evidence?.status === "not_provided" ? "Memory was not supplied for this run." : "No Hindsight evidence was returned."}</div>
+        </div>`;
+      $("investigationResult").innerHTML = `${renderSafeMarkdown(res.summary || "No summary produced.")}${providerHtml}${evidenceHtml}`;
+      await loadIncidents();
+      renderSelectedIncident();
+      toast(`Autonomous investigation saved for ${incidentId}.`, "success");
+    } catch (e) {
+      $("investigationBadge").className = "badge badge-bad";
+      $("investigationBadge").textContent = "Agent failed";
+      $("investigationResult").className = "investigation-result empty-state";
+      $("investigationResult").innerHTML = renderErrorBlock(e, "Autonomous agent failed");
+      toast(`Autonomous agent failed: ${e.message}`, "error");
+    } finally {
+      setBusy(btn, false, "Run autonomous agent", "Running agent…");
+    }
+  }
+
   // ---------- Init ----------
   function wireEvents() {
     $("incidentForm").addEventListener("submit", handleIncidentSubmit);
     $("feedbackForm").addEventListener("submit", handleFeedbackSubmit);
+    const rab = $("runAutonomousBtn"); if (rab) rab.addEventListener("click", runAutonomousInvestigationPage);
     $("runInvestigationBtn").addEventListener("click", () => runInvestigation(true));
     $("runNoMemoryBtn").addEventListener("click", () => runInvestigation(false));
     $("runEvalBtn").addEventListener("click", runEvaluation);
@@ -1223,12 +1704,74 @@
     const pus = $("projectUpdateSelect"); if (pus) pus.addEventListener("change", (e)=>{ state.selectedProjectId = e.target.value || state.selectedProjectId; const s2=$("projectSelect"); if(s2 && e.target.value) s2.value=e.target.value; renderProjectDetails(state.selectedProjectId); });
     const paf = $("projectAskForm"); if (paf) paf.addEventListener("submit", handleProjectAsk);
     const rpb = $("refreshProactiveBtn"); if (rpb) rpb.addEventListener("click", loadProactive);
+
+    const chatForm = $("chatForm");
+    if (chatForm) {
+      chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendChatMessage($("chatInput")?.value);
+      });
+    }
+    const chatMessages = $("chatMessages");
+    if (chatMessages) {
+      chatMessages.addEventListener("click", async (event) => {
+        const button = event.target instanceof Element
+          ? event.target.closest("[data-copy-conversation][data-copy-index]")
+          : null;
+        if (!button) return;
+        const conversation = state.conversations.find(item => item.id === button.dataset.copyConversation);
+        const message = conversation?.messages[Number(button.dataset.copyIndex)];
+        if (!message || message.role !== "assistant" || message.error) return;
+        try {
+          await navigator.clipboard.writeText(message.content);
+          toast("Response copied.", "success");
+        } catch (error) {
+          toast(`Could not copy response: ${error.message}`, "error");
+        }
+      });
+    }
+    const chatInput = $("chatInput");
+    if (chatInput) {
+      chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendChatMessage(chatInput.value);
+        }
+      });
+      chatInput.addEventListener("input", () => {
+        chatInput.style.height = "auto";
+        chatInput.style.height = `${Math.min(chatInput.scrollHeight, 160)}px`;
+      });
+    }
+    const ncb = $("newChatBtn"); if (ncb) ncb.addEventListener("click", startNewChat);
+    const ncbi = $("chatNewBtnInline"); if (ncbi) ncbi.addEventListener("click", startNewChat);
+    const cib = $("chatInvestigateBtn"); if (cib) cib.addEventListener("click", runChatIncidentInvestigation);
+    $$(".prompt-card[data-prompt]").forEach(card => {
+      card.addEventListener("click", () => sendChatMessage(card.dataset.prompt));
+    });
+    const mmb = $("mobileMenuBtn");
+    const sb = $("sidebar");
+    const sbd = $("sidebarBackdrop");
+    if (mmb && sb && sbd) {
+      mmb.addEventListener("click", () => {
+        const opening = !sb.classList.contains("open");
+        sb.classList.toggle("open", opening);
+        sbd.classList.toggle("hidden", !opening);
+      });
+      sbd.addEventListener("click", () => {
+        sb.classList.remove("open");
+        sbd.classList.add("hidden");
+      });
+    }
   }
 
   async function init() {
     wireNav();
     wireEvents();
-    showView("overview");
+    getActiveConversation();
+    renderChatHistory();
+    renderChatMessages();
+    showView("assistant");
     // Initial load
     await Promise.allSettled([loadHealth(), loadIncidents(), loadAnalytics(), loadKnowledge(), loadMeetings(), loadProjects(), loadProactive()]);
     renderSelectedIncident();

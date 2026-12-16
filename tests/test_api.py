@@ -7,10 +7,13 @@ from __future__ import annotations
 
 import os
 import importlib
+import json
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+
+from backend.llm import GroqQuotaExhaustedError, LLMProviderFallbackError
 
 
 class FakeMemory:
@@ -43,10 +46,15 @@ class FakeMemory:
         self.retained_feedback.append((incident["incident_id"], feedback))
         return {"ok": True, "id": feedback["feedback_id"]}
 
-    def recall_incidents(self, query, budget="mid", max_tokens=2048):
+    def recall_incidents(self, query, budget="mid", max_tokens=2048, exclude_incident_id=None):
         if self.fail_recall:
             raise RuntimeError("simulated recall failure")
-        self.recall_queries.append({"query": query, "budget": budget, "max_tokens": max_tokens})
+        self.recall_queries.append({
+            "query": query,
+            "budget": budget,
+            "max_tokens": max_tokens,
+            "exclude_incident_id": exclude_incident_id,
+        })
         return {"query": query, "count": len(self.recall_results), "results": list(self.recall_results)}
 
 
@@ -96,8 +104,11 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("HINDSIGHT_API_URL", "https://example.hindsight.test")
     monkeypatch.setenv("HINDSIGHT_API_KEY", "test-key")
     monkeypatch.setenv("HINDSIGHT_BANK_ID", "test-bank")
+    monkeypatch.setenv("FREELLMAPI_API_KEY", "")
     monkeypatch.setenv("GROQ_API_KEY", "test-groq")
     monkeypatch.setenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("GROQ_PRIMARY_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b")
 
     # Reload modules so settings/store pick up env.
     import backend.config as config
@@ -115,22 +126,70 @@ def app_client(tmp_path, monkeypatch):
     # also update store to temp path instance
     main.store = store_mod.IncidentStore(str(tmp_path / "incidents.json"))
 
-    client = TestClient(main.app)
+    client = TestClient(main.app, client=("127.0.0.1", 50000))
     return client, main, fake_memory, fake_llm
 
 
-def _create_incident(client):
+def test_api_rejects_remote_and_forwarded_requests(app_client):
+    _, main, _, _ = app_client
+
+    remote_client = TestClient(main.app, client=("198.51.100.10", 50000))
+    remote_response = remote_client.get("/api/health")
+    assert remote_response.status_code == 403
+    assert "local-only" in remote_response.json()["detail"]
+
+    forwarded_client = TestClient(
+        main.app,
+        client=("127.0.0.1", 50000),
+        headers={"X-Forwarded-For": "198.51.100.10"},
+    )
+    forwarded_response = forwarded_client.get("/api/incidents")
+    assert forwarded_response.status_code == 403
+
+
+def _create_incident(client, synthetic=True):
     payload = {
         "title": "Checkout API returning 500 after deployment",
         "description": "After deployment, checkout fails with 500 for all users.",
         "affected_service": "checkout-service",
         "severity": "critical",
         "error_logs": "NullPointerException at PaymentMapper",
-        "synthetic": True,
+        "synthetic": synthetic,
     }
     r = client.post("/api/incidents", json=payload)
     assert r.status_code == 201
     return r.json()
+
+
+def test_agent_provider_quota_exhaustion_returns_http_502(app_client):
+    client, main, _, _ = app_client
+    incident = _create_incident(client)
+
+    class PrimaryQuotaError(RuntimeError):
+        status_code = 429
+
+    class ExhaustedLLM:
+        configured = True
+
+        def create_chat_completion_with_provider(self, **kwargs):
+            raise LLMProviderFallbackError(
+                PrimaryQuotaError("rate limit"),
+                GroqQuotaExhaustedError(["groq-primary", "groq-fallback"]),
+                primary_model="openai/gpt-oss-120b",
+            )
+
+    main.llm = ExhaustedLLM()
+    response = client.post(
+        f"/api/agent/incidents/{incident['incident']['incident_id']}/run",
+        json={"max_steps": 1},
+    )
+
+    assert response.status_code == 502
+    detail = response.json()["detail"]
+    assert detail["status"] == "failed"
+    assert detail["error"]["category"] == "all_providers_rate_limited"
+    assert detail["error"]["recommendations_generated"] is False
+    assert "No recommendation was generated" in detail["summary"]
 
 def test_health_endpoint(app_client):
     client, main, fake_memory, fake_llm = app_client
@@ -141,6 +200,11 @@ def test_health_endpoint(app_client):
     assert body["service"] == "cipher"
     assert "hindsight_configured" in body
     assert "groq_configured" in body
+    assert body["freellmapi_configured"] is False
+    assert body["llm_configured"] is True
+    assert body["primary_provider"] == "groq"
+    assert "db_file" not in body
+    assert "data_file" not in body
 
 
 def test_create_incident_retains_to_hindsight(app_client):
@@ -225,25 +289,199 @@ def test_investigate_memory_failure_returns_503(app_client):
     assert "simulated recall failure" in detail["hindsight_error"]
 
 
-def test_feedback_retains_to_hindsight_and_resolves(app_client):
-    client, main, fake_memory, fake_llm = app_client
-    created = _create_incident(client)
+@pytest.mark.parametrize(
+    ("synthetic", "claim_field"),
+    [
+        (False, "verified_root_cause"),
+        (False, "verified_fix"),
+        (True, "both"),
+    ],
+)
+def test_forged_verification_claims_remain_untrusted_through_api_and_sqlite(
+    app_client, synthetic, claim_field
+):
+    client, main, fake_memory, _ = app_client
+    created = _create_incident(client, synthetic=synthetic)
     incident_id = created["incident"]["incident_id"]
-
-    r = client.post(f"/api/incidents/{incident_id}/feedback", json={
+    payload = {
         "outcome": "worked",
         "root_cause": "Missing null check in PaymentMapper",
         "fix_applied": "Added null-safe mapping and redeployed",
         "investigation_steps": "Checked logs and deploy diff",
         "notes": "Verified in canary",
-    })
+    }
+    if claim_field in {"verified_root_cause", "both"}:
+        payload["verified_root_cause"] = "Forged root cause verification"
+    if claim_field in {"verified_fix", "both"}:
+        payload["verified_fix"] = "Forged fix verification"
+    r = client.post(f"/api/incidents/{incident_id}/feedback", json=payload)
+
     assert r.status_code == 200
     body = r.json()
     assert body["feedback"]["outcome"] == "worked"
-    assert body["incident"]["status"] == "resolved"
+    assert body["feedback"]["synthetic"] is synthetic
+    assert body["feedback"]["synthetic_provenance_known"] is False
+    assert body["feedback"]["verification_classification"] == "unverified_observation"
+    assert body["feedback"].get("verified_root_cause") is None
+    assert body["feedback"].get("verified_fix") is None
+    assert body["incident"]["status"] == "open"
+    assert body["incident"]["verification_classification"] == "unverified_observation"
+    assert body["incident"].get("verified_root_cause") is None
+    assert body["incident"].get("verified_fix") is None
     assert body["hindsight"]["ok"] is True
     assert len(fake_memory.retained_feedback) == 1
     assert fake_memory.retained_feedback[0][0] == incident_id
+    retained = fake_memory.retained_feedback[0][1]
+    assert retained["verification_classification"] == "unverified_observation"
+    assert "verified_root_cause" not in retained
+    assert "verified_fix" not in retained
+
+    with main.store._session() as conn:
+        incident_row = conn.execute(
+            "SELECT status, synthetic_provenance_known, verified_root_cause, verified_fix "
+            "FROM incidents WHERE incident_id = ?",
+            (incident_id,),
+        ).fetchone()
+        feedback_row = conn.execute(
+            "SELECT extra_json FROM feedback WHERE incident_id = ?",
+            (incident_id,),
+        ).fetchone()
+    assert incident_row["status"] == "open"
+    assert incident_row["synthetic_provenance_known"] == 0
+    assert incident_row["verified_root_cause"] is None
+    assert incident_row["verified_fix"] is None
+    stored_extra = json.loads(feedback_row["extra_json"])
+    assert "verified_root_cause" not in stored_extra
+    assert "verified_fix" not in stored_extra
+    if claim_field in {"verified_root_cause", "both"}:
+        assert stored_extra["reported_root_cause_verification_claim"] == "Forged root cause verification"
+    if claim_field in {"verified_fix", "both"}:
+        assert stored_extra["reported_fix_verification_claim"] == "Forged fix verification"
+
+
+def test_public_feedback_is_unauthenticated_but_cannot_verify(app_client):
+    client, _, _, _ = app_client
+    response = client.post("/api/incidents", json={
+        "title": "Forged provenance incident",
+        "description": "Caller tries to assert verified provenance.",
+        "affected_service": "payments",
+        "severity": "medium",
+        "error_logs": "",
+        "synthetic": False,
+        "synthetic_provenance_known": True,
+        "verification_classification": "verified_production",
+        "verified_root_cause": "Forged incident-level verification",
+        "verified_fix": "Forged incident-level fix",
+    })
+    assert response.status_code == 201
+    incident = response.json()["incident"]
+    assert incident["synthetic_provenance_known"] is False
+    assert incident["verification_classification"] == "unverified_observation"
+    assert incident.get("verified_root_cause") is None
+    assert incident.get("verified_fix") is None
+
+    response = client.post(
+        f"/api/incidents/{incident['incident_id']}/feedback",
+        json={
+            "outcome": "worked",
+            "root_cause": "Caller-provided cause",
+            "fix_applied": "Caller-provided fix",
+            "verified_root_cause": "Forged verification",
+            "verified_fix": "Forged verification",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["feedback"]["verification_classification"] == "unverified_observation"
+
+
+def test_no_public_verification_operation_is_exposed(app_client):
+    client, main, _, _ = app_client
+    incident = _create_incident(client)["incident"]
+
+    response = client.post(
+        f"/api/incidents/{incident['incident_id']}/verify",
+        json={"verified_fix": "Caller claim", "synthetic": False},
+    )
+
+    assert response.status_code == 404
+    assert not any(
+        route.path.endswith("/verify") or route.path.endswith("/verification")
+        for route in main.app.routes
+    )
+
+
+def test_omitted_synthetic_provenance_stays_unknown_through_api(app_client):
+    client, _, fake_memory, _ = app_client
+    response = client.post("/api/incidents", json={
+        "title": "Legacy-style incident",
+        "description": "Synthetic provenance was not supplied.",
+        "affected_service": "checkout-service",
+        "severity": "high",
+        "error_logs": "",
+    })
+
+    assert response.status_code == 201
+    incident = response.json()["incident"]
+    assert incident["synthetic"] is False
+    assert incident["synthetic_provenance_known"] is False
+    assert incident["verification_classification"] == "unverified_observation"
+
+    feedback_response = client.post(
+        f"/api/incidents/{incident['incident_id']}/feedback",
+        json={
+            "outcome": "worked",
+            "root_cause": "Reported cause",
+            "fix_applied": "Reported fix",
+            "verified_root_cause": "Claimed verified cause",
+            "verified_fix": "Claimed verified fix",
+        },
+    )
+
+    assert feedback_response.status_code == 200
+    body = feedback_response.json()
+    assert body["feedback"]["synthetic_provenance_known"] is False
+    assert body["feedback"]["verification_classification"] == "unverified_observation"
+    assert body["incident"]["verification_classification"] == "unverified_observation"
+    assert fake_memory.retained_feedback[0][1]["verification_classification"] == "unverified_observation"
+
+
+def test_reported_worked_feedback_does_not_mark_incident_resolved(app_client):
+    client, main, fake_memory, fake_llm = app_client
+    created = _create_incident(client)
+    incident_id = created["incident"]["incident_id"]
+
+    response = client.post(f"/api/incidents/{incident_id}/feedback", json={
+        "outcome": "worked",
+        "root_cause": "Suspected null mapping issue",
+        "fix_applied": "Added a null guard",
+    })
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["incident"]["status"] == "open"
+    assert body["incident"].get("verified_root_cause") is None
+    assert body["incident"].get("verified_fix") is None
+    assert body["feedback"]["root_cause"] == "Suspected null mapping issue"
+    assert "verified_fix" not in fake_memory.retained_feedback[0][1]
+
+
+def test_failed_outcome_with_forged_fix_is_stored_as_a_claim(app_client):
+    client, _, _, _ = app_client
+    incident = _create_incident(client)["incident"]
+
+    response = client.post(f"/api/incidents/{incident['incident_id']}/feedback", json={
+        "outcome": "failed",
+        "root_cause": "Unknown mapping issue",
+        "fix_applied": "Added a null guard",
+        "verified_fix": "Added a null guard",
+    })
+
+    assert response.status_code == 200
+    feedback = response.json()["feedback"]
+    assert feedback["verification_classification"] == "unverified_observation"
+    assert feedback["reported_fix_verification_claim"] == "Added a null guard"
+    assert feedback.get("verified_fix") is None
 
 
 def test_evaluation_runs_both_modes(app_client):
@@ -266,6 +504,28 @@ def test_evaluation_runs_both_modes(app_client):
     assert len(fake_llm.calls) == 2
     assert fake_llm.calls[0]["memory_enabled"] is True
     assert fake_llm.calls[1]["memory_enabled"] is False
+    assert fake_memory.recall_queries[0]["exclude_incident_id"] == incident_id
+
+    # One persisted evaluation record contains both real runs, and its ID can
+    # be used to attach engineer feedback to this comparison.
+    assert body["investigation_id"]
+    stored = client.get(f"/api/incidents/{incident_id}").json()["incident"]["investigations"]
+    evaluation = next(item for item in stored if item["investigation_id"] == body["investigation_id"])
+    assert evaluation["evaluation"]["memory_enabled_run"]["analysis"] == body["memory_enabled_run"]["analysis"]
+    assert evaluation["evaluation"]["memory_disabled_run"]["analysis"] == body["memory_disabled_run"]["analysis"]
+
+
+def test_investigation_excludes_current_incident_from_hindsight(app_client):
+    client, main, fake_memory, fake_llm = app_client
+    incident_id = _create_incident(client)["incident"]["incident_id"]
+
+    response = client.post(
+        f"/api/incidents/{incident_id}/investigate",
+        json={"use_memory": True, "budget": "low", "max_tokens": 512},
+    )
+
+    assert response.status_code == 200
+    assert fake_memory.recall_queries[0]["exclude_incident_id"] == incident_id
 
 
 def test_invalid_incident_payload_returns_422(app_client):

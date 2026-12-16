@@ -41,7 +41,7 @@ class FakeMemory:
         self.retained.append(("project_update", update["update_id"]))
         return {"ok": True, "id": update["update_id"]}
 
-    def recall_incidents(self, query, budget="mid", max_tokens=2048):
+    def recall_incidents(self, query, budget="mid", max_tokens=2048, exclude_incident_id=None):
         return {"query": query, "count": len(self.recall_results), "results": list(self.recall_results)}
 
     def recall_memory(self, query, budget="mid", max_tokens=2048):
@@ -72,8 +72,11 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("HINDSIGHT_API_URL", "https://example.hindsight.test")
     monkeypatch.setenv("HINDSIGHT_API_KEY", "test-key")
     monkeypatch.setenv("HINDSIGHT_BANK_ID", "test-bank")
+    monkeypatch.setenv("FREELLMAPI_API_KEY", "")
     monkeypatch.setenv("GROQ_API_KEY", "test-groq")
     monkeypatch.setenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("GROQ_PRIMARY_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b")
 
     import backend.config as config
     import backend.store as store_mod
@@ -89,7 +92,7 @@ def app_client(tmp_path, monkeypatch):
     main.llm = fake_llm
     main.store = store_mod.IncidentStore(str(tmp_path / "incidents.json"))
 
-    client = TestClient(main.app)
+    client = TestClient(main.app, client=("127.0.0.1", 50000))
     return client, main, fake_memory, fake_llm
 
 

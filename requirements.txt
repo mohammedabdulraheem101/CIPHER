@@ -1,8 +1,11 @@
-﻿fastapi==0.115.6
+fastapi==0.135.1
 uvicorn[standard]==0.34.0
 pydantic==2.10.4
 python-dotenv==1.0.1
 groq==0.18.0
+openai==3.71.0
 hindsight-client==0.4.18
 httpx==0.28.1
+ijson==3.6.0
 pytest==8.3.4
+starlette==0.46.2
