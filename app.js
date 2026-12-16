@@ -1189,6 +1189,14 @@
           <div class="module-card"><div class="eyebrow small">RESOLUTION RATE</div><div class="signal-number">${lm.resolution_rate_pct ?? 0}<span class="unit">%</span></div><div class="module-sub">${a.resolved_incidents ?? 0}/${a.total_incidents ?? 0} incidents resolved</div></div>
         </div>
         <div class="module-card">
+          <h3>Hindsight Learning Curve Progression</h3>
+          <div class="module-stats three-col">
+            <div class="drawer-subcard"><h4>Stage 1 · Cold Start (Memory OFF)</h4><p>Generic hypotheses with <b>0</b> historical incident citations and no awareness of prior failed fixes.</p></div>
+            <div class="drawer-subcard"><h4>Stage 2 · Outcomes Retained (${lm.feedback_recorded ?? 0} logged)</h4><p>Worked fixes &amp; failed remediation warnings stored in Hindsight bank <code>${escapeHtml(hs?.bank?.bank_id || state.health.api?.bank_id || 'cipher-incidents')}</code>.</p></div>
+            <div class="drawer-subcard"><h4>Stage 3 · Compounding Recall (${a.total_incidents ?? 0} incidents · ${state.knowledge.length} docs)</h4><p>Deduplicates noisy memories, avoids <b>${fo.failed ?? 0}</b> known bad fix(es), and calibrates confidence.</p></div>
+          </div>
+        </div>
+        <div class="module-card">
           <h3>Before vs. After Proof (Memory OFF vs. Hindsight Memory ON)</h3>
           <p style="font-size:11.5px;color:#b4b8c0;margin-bottom:10px">Run the exact same incident without Hindsight memory (generic baseline) and with Hindsight memory enabled (citing historical outages, verified fixes, and failed-fix warnings).</p>
           <div class="module-actions" style="margin-bottom:12px">
