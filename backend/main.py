@@ -218,7 +218,7 @@ def assistant_chat(req: AssistantChatRequest) -> dict[str, Any]:
     if not llm.configured:
         raise HTTPException(
             status_code=503,
-            detail={"error": "Groq is not configured. Set GROQ_API_KEY in .env."},
+            detail={"error": "No LLM provider is configured. Set FREELLMAPI_API_KEY or GROQ_API_KEY in .env."},
         )
     try:
         return run_assistant_chat(
@@ -247,7 +247,9 @@ def assistant_chat(req: AssistantChatRequest) -> dict[str, Any]:
             status_code=503,
             detail={
                 "error": "Assistant reasoning failed",
-                "model": settings.groq_model,
+                "provider": llm.primary_provider,
+                "model": llm.primary_model,
+                "llm_error": err,
                 "groq_error": err,
             },
         )

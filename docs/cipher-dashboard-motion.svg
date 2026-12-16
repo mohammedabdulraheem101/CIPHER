@@ -98,9 +98,11 @@
     <circle cx="222" cy="84" r="3.5" fill="#e61e33">
       <animate attributeName="opacity" values="0.3;1;0.3" dur="1.5s" repeatCount="indefinite"/>
     </circle>
-    <text x="233" y="87" font-size="8.5" font-weight="700" fill="#4b5059" letter-spacing="1">LIVE OPERATIONS · 16 DEC 2026 / 09:41 UTC</text>
+    <text x="233" y="87" font-size="8.5" font-weight="700" fill="#4b5059" letter-spacing="1">LIVE OPERATIONS · LIVE UTC TELEMETRY</text>
     <text x="218" y="119" font-size="28" font-weight="700" fill="#111215">Good morning, Alex<tspan fill="#e61e33">.</tspan></text>
     <text x="218" y="138" font-size="11" fill="#555a63">Here’s what needs your attention across the organization.</text>
+    <rect x="920" y="96" width="114" height="34" rx="8" fill="#ffffff" stroke="#d0d5df"/>
+    <text x="935" y="117" font-size="10.5" font-weight="600" fill="#1c1e24">Load Demo Data</text>
     <rect x="1044" y="96" width="128" height="34" rx="8" fill="#2a2c30" filter="url(#softShadow)"/>
     <text x="1062" y="117" font-size="10.5" font-weight="700" fill="#ffffff">+ Declare Incident</text>
 
@@ -185,8 +187,8 @@
     <text x="859" y="403" font-size="10" font-weight="700" fill="#e4e6eb">Based on 14 memories</text>
     <text x="859" y="416" font-size="9" fill="#a6aab2">Last refreshed 2 min ago</text>
     <text x="834" y="446" font-size="9.5" fill="#b4b8c0">Suggested next steps</text>
-    <text x="834" y="463" font-size="10.5" fill="#6ab7ff" text-decoration="underline">Revoke sessions</text>
-    <text x="834" y="479" font-size="10.5" fill="#6ab7ff" text-decoration="underline">Notify identity team</text>
+    <text x="834" y="463" font-size="10.5" fill="#6ab7ff" text-decoration="underline">Analyze active incident ↗</text>
+    <text x="834" y="479" font-size="10.5" fill="#6ab7ff" text-decoration="underline">Recall worked &amp; failed fixes ↗</text>
     <rect x="834" y="490" width="286" height="24" rx="6" fill="#232528" stroke="#4a4d52"/>
     <text x="844" y="505" font-size="9.5" fill="#a6aab2">Ask Workmind anything...</text>
     <rect x="1126" y="490" width="28" height="24" rx="6" fill="#e61e33"/>
@@ -198,9 +200,9 @@
     <path d="M250 554L241 562L236 558L234 559V571L236 572L241 568L250 576L254 574V556L250 554Z" fill="#2c9bf0"/>
     <rect x="268" y="550" width="74" height="30" rx="7" fill="none" stroke="#5a5d63"/>
     <text x="279" y="569" font-size="10.5" fill="#e6e8ed">Codex ⌄</text>
-    <text x="360" y="569" font-size="11" fill="#d0d3da">Analyze INC-2841 and suggest a response plan with mitigation steps.</text>
-    <rect x="960" y="550" width="112" height="30" rx="7" fill="none" stroke="#5a5d63"/>
-    <text x="971" y="569" font-size="10.5" fill="#d6d9e0">GPT-5.6-Codex ⌄</text>
+    <text x="360" y="569" font-size="11" fill="#d0d3da">Ask CIPHER to investigate an incident, recall past fixes, or surface proactive risks.</text>
+    <rect x="936" y="550" width="142" height="30" rx="7" fill="none" stroke="#5a5d63"/>
+    <text x="946" y="569" font-size="10" fill="#d6d9e0">openai/gpt-oss-120b ⌄</text>
     <rect x="1126" y="549" width="34" height="34" rx="8" fill="#f3f4f6"/>
     <path d="M1150 559L1141 568M1150 559L1145 574L1141 568L1135 564L1150 559Z" fill="none" stroke="#1c1e22" stroke-width="1.6"/>
   </g>

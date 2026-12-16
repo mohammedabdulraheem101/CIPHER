@@ -38,7 +38,7 @@
 
     <!-- Right: Calibrated AI Recommendation -->
     <rect x="754" y="30" width="338" height="220" rx="12" fill="url(#darkBox)"/>
-    <text x="774" y="58" font-size="10" font-weight="700" fill="#46d697" letter-spacing="1">CALIBRATED AI OUTPUT (GROQ)</text>
+    <text x="774" y="58" font-size="10" font-weight="700" fill="#46d697" letter-spacing="1">CALIBRATED AI OUTPUT (GPT-OSS + QWEN3)</text>
     <rect x="772" y="74" width="302" height="44" rx="7" fill="#1e3a30" stroke="#3ed698" stroke-opacity="0.5"/>
     <text x="786" y="93" font-size="11" font-weight="700" fill="#ffffff">✓ Recommended Fix (INC-102)</text>
     <text x="786" y="109" font-size="9.5" fill="#9ce6c7">evidence_type: historical_verified</text>

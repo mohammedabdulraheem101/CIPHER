@@ -281,6 +281,11 @@
       }
     }
 
+    const modelLabel = $('#modelBtn span');
+    if (modelLabel && apiH?.primary_model) {
+      modelLabel.textContent = apiH.primary_model;
+    }
+
     const cards = $$('.signal-card');
     if (cards.length >= 4 && apiH) {
       const score = hs?.ok && (gq?.ok || apiH.freellmapi_configured) ? 98 : apiH.hindsight_configured && llmReady ? 88 : apiH.hindsight_configured || llmReady ? 60 : 40;
@@ -290,39 +295,81 @@
     }
   }
 
+  function formatMttrHtml(seconds) {
+    if (seconds == null || Number.isNaN(Number(seconds))) {
+      return '—<span class="unit"> pending</span>';
+    }
+    const totalSec = Math.max(0, Math.round(Number(seconds)));
+    if (totalSec < 60) {
+      return `00<span class="unit">m ${String(totalSec).padStart(2, '0')}s</span>`;
+    }
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    if (mins < 60) {
+      return `${String(mins).padStart(2, '0')}<span class="unit">m ${String(secs).padStart(2, '0')}s</span>`;
+    }
+    const hrs = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    return `${String(hrs).padStart(2, '0')}<span class="unit">h ${String(remMins).padStart(2, '0')}m</span>`;
+  }
+
   // ---------- Overview Queue & Cards ----------
   function renderOverviewFromBackend() {
     const incidents = state.incidents;
     const listEl = $('#incidentList');
     const cards = $$('.signal-card');
+    const ana = state.analytics || {};
+    const lm = ana.learning_metrics || {};
 
     if (state.apiReachable && cards.length >= 4) {
       const openCount = incidents.filter((i) => i.status !== 'resolved').length;
       const critCount = incidents.filter((i) => i.status !== 'resolved' && i.severity === 'critical').length;
       const resolvedCount = incidents.filter((i) => i.status === 'resolved').length;
-      if (incidents.length > 0) {
-        cards[0].querySelector('.signal-number').textContent = String(openCount).padStart(2, '0');
-        cards[0].querySelector('.signal-footer span:first-child').innerHTML = `${critCount} critical requires<br>attention`;
-        cards[0].querySelector('.trend-down').innerHTML = `${resolvedCount} resolved<br>total`;
-      }
+      cards[0].querySelector('.signal-number').textContent = String(openCount).padStart(2, '0');
+      cards[0].querySelector('.signal-footer span:first-child').innerHTML = `${critCount} critical requires<br>attention`;
+      cards[0].querySelector('.trend-down').innerHTML = `${resolvedCount} resolved<br>total`;
 
-      if (state.proactive) {
-        const actionsCount = (state.proactive.signals || []).filter((s) => s.type === 'unresolved_action_item').length;
-        const projCount = state.proactive.summary?.project_count ?? state.projects.length;
-        if (actionsCount > 0 || projCount > 0) {
-          cards[2].querySelector('.signal-number').textContent = String(actionsCount).padStart(2, '0');
-          cards[2].querySelector('.signal-footer span:first-child').textContent = `Across ${projCount} project${projCount === 1 ? '' : 's'}`;
-        }
-      }
+      cards[1].querySelector('.signal-number').innerHTML = formatMttrHtml(ana.avg_resolution_seconds);
+      cards[1].querySelector('.signal-footer span:first-child').innerHTML =
+        resolvedCount > 0 ? `${resolvedCount} resolved<br>avg turnaround` : 'Resolve an incident<br>to measure MTTR';
+      cards[1].querySelector('.trend-up').innerHTML = `${lm.resolution_rate_pct ?? 0}% solved<br>(${lm.feedback_recorded ?? 0} verified)`;
+
+      const actionsCount = (state.proactive?.signals || []).filter((s) => s.type === 'unresolved_action_item').length;
+      const projCount = state.proactive?.summary?.project_count ?? state.projects.length;
+      cards[2].querySelector('.signal-number').textContent = String(actionsCount).padStart(2, '0');
+      cards[2].querySelector('.signal-footer span:first-child').textContent = `Across ${projCount} project${projCount === 1 ? '' : 's'}`;
 
       const navIncCount = $('.nav-item[data-view="incidents"] .nav-count');
-      if (navIncCount && incidents.length > 0) {
+      if (navIncCount) {
         navIncCount.textContent = String(openCount).padStart(2, '0');
       }
     }
 
-    if (!state.apiReachable || incidents.length === 0) {
+    if (!state.apiReachable) {
       bindIncidentRows();
+      return;
+    }
+
+    if (incidents.length === 0) {
+      $('.tab[data-filter="all"] span').textContent = '0';
+      $('.tab[data-filter="critical"] span').textContent = '0';
+      $('.tab[data-filter="mine"] span').textContent = '0';
+      state.selectedId = '';
+      listEl.innerHTML = `
+        <div class="overview-empty">
+          <strong>No incidents stored in SQLite yet</strong>
+          <p>Seed 4 realistic demo incidents (including a worked fix &amp; a negative failed-fix memory) into SQLite &amp; Hindsight Cloud, or declare a new outage to test the learning loop.</p>
+          <div class="drawer-btn-row">
+            <button class="primary-button" id="emptySeedBtn" type="button">Load Demo Incidents ✦</button>
+            <button class="secondary-button" id="emptyDeclareBtn" type="button">+ Declare Incident</button>
+          </div>
+        </div>
+      `;
+      $('#emptySeedBtn')?.addEventListener('click', () => seedDemoOutages(true));
+      $('#emptyDeclareBtn')?.addEventListener('click', openDeclare);
+      $('.briefing p').innerHTML = '“Ready for incident intake. Load the 4 synthetic demo outages or declare a live incident to watch <strong>Hindsight recall</strong> and <strong>CIPHER learning</strong> in action.”';
+      $('.briefing-source b').textContent = 'SQLite connected · 0 incidents';
+      $('.briefing-source small').textContent = 'Click Load Demo Incidents to begin';
       return;
     }
 
@@ -574,7 +621,15 @@
 
   function bindActionButtons() {
     $$('#drawerActionList button').forEach((button) => {
-      button.onclick = () => showToast(`${button.querySelector('b')?.textContent || 'Action'} queued for engineer review`);
+      button.onclick = () => {
+        const fixTitle = button.querySelector('b')?.textContent?.trim() || '';
+        const fixInput = $('#drawerFeedbackForm [name="fix_applied"]');
+        if (fixInput && fixTitle) {
+          fixInput.value = fixTitle;
+          fixInput.focus();
+          showToast(`Copied "${shortText(fixTitle, 42)}" into Outcome form`);
+        }
+      };
     });
   }
 
@@ -924,7 +979,7 @@
       drawTable();
       $('#incSearchInput')?.addEventListener('input', drawTable);
       $('#modDeclareBtn')?.addEventListener('click', openDeclare);
-      $('#modSeedBtn')?.addEventListener('click', seedDemoOutages);
+      $('#modSeedBtn')?.addEventListener('click', () => seedDemoOutages(true));
       $('#modRefreshBtn')?.addEventListener('click', async () => {
         await refreshData();
         renderModuleView('incidents');
@@ -1106,8 +1161,54 @@
     }
 
     if (view === 'memory') {
+      const a = state.analytics || {};
+      const fo = a.fix_outcomes || {};
+      const lm = a.learning_metrics || {};
+      const hs = state.health.hindsight;
+      const abIncId = state.chatIncidentId || state.incidents[0]?.incident_id || '';
+      const abOptions = state.incidents.length
+        ? state.incidents
+            .map((i) => `<option value="${escapeHtml(i.incident_id)}" ${i.incident_id === abIncId ? 'selected' : ''}>${escapeHtml(i.incident_id)} — ${escapeHtml(shortText(i.title, 48))}</option>`)
+            .join('')
+        : '<option value="">Load or declare an incident first</option>';
+      const abEval = abIncId ? state.lastEvalByIncident[abIncId] : null;
+      const abMem = abEval?.memory_enabled_run || null;
+      const abNoMem = abEval?.memory_disabled_run || null;
+
       mod.innerHTML = `
-        <section class="page-heading"><div><div class="eyebrow"><span class="live-dot"></span> ORGANIZATIONAL MEMORY</div><h1>Memory &amp; Graph<span class="accent">.</span></h1><p>Capture decisions, runbooks, and lessons in Hindsight Cloud with source provenance.</p></div></section>
+        <section class="page-heading">
+          <div><div class="eyebrow"><span class="live-dot"></span> ORGANIZATIONAL MEMORY &amp; LEARNING CURVE</div><h1>Memory &amp; Graph<span class="accent">.</span></h1><p>Hindsight Cloud retain/recall telemetry, Before vs. After proof, and organizational knowledge records.</p></div>
+          <div class="module-actions">
+            <button class="secondary-button" id="modMemSeedBtn" type="button">Load Demo Data</button>
+          </div>
+        </section>
+        <div class="module-stats">
+          <div class="module-card"><div class="eyebrow small">HINDSIGHT BANK</div><div class="signal-number" style="font-size:20px">${hs?.ok ? 'Connected' : escapeHtml(state.health.api?.bank_id || 'Pending')}</div><div class="module-sub">${escapeHtml(hs?.bank?.bank_id || state.health.api?.bank_id || 'cipher-incidents')}</div></div>
+          <div class="module-card"><div class="eyebrow small">MEMORY-GUIDED RUNS</div><div class="signal-number">${lm.memory_enabled_runs ?? 0}</div><div class="module-sub">${lm.total_investigations ?? 0} total investigations</div></div>
+          <div class="module-card"><div class="eyebrow small">VERIFIED WORKED FIXES</div><div class="signal-number">${fo.worked ?? 0}</div><div class="module-sub">${fo.failed ?? 0} failed signals blocked</div></div>
+          <div class="module-card"><div class="eyebrow small">RESOLUTION RATE</div><div class="signal-number">${lm.resolution_rate_pct ?? 0}<span class="unit">%</span></div><div class="module-sub">${a.resolved_incidents ?? 0}/${a.total_incidents ?? 0} incidents resolved</div></div>
+        </div>
+        <div class="module-card">
+          <h3>Before vs. After Proof (Memory OFF vs. Hindsight Memory ON)</h3>
+          <p style="font-size:11.5px;color:#b4b8c0;margin-bottom:10px">Run the exact same incident without Hindsight memory (generic baseline) and with Hindsight memory enabled (citing historical outages, verified fixes, and failed-fix warnings).</p>
+          <div class="module-actions" style="margin-bottom:12px">
+            <select id="modAbIncidentSelect" class="module-input" style="flex:1">${abOptions}</select>
+            <button class="primary-button" id="modAbRunBtn" type="button" ${state.incidents.length ? '' : 'disabled'}>Run Before / After A/B Test ✦</button>
+          </div>
+          ${
+            abEval
+              ? `<div class="drawer-meta-list" style="margin-bottom:10px">
+                   <span class="drawer-chip warn">Without Memory: ${escapeHtml(abNoMem?.analysis?.confidence || 'low')} (0 recalled)</span>
+                   <span class="drawer-chip ok">With Hindsight Memory: ${escapeHtml(abMem?.analysis?.confidence || 'low')} (${abMem?.recalled_count ?? 0} recalled)</span>
+                 </div>
+                 <div class="module-grid">
+                   <div class="drawer-subcard"><h4>Before — Memory OFF (Generic)</h4><p>${escapeHtml(abNoMem?.analysis?.summary || '—')}</p></div>
+                   <div class="drawer-subcard"><h4>After — Hindsight Memory ON (Grounded)</h4><p>${escapeHtml(abMem?.analysis?.summary || '—')}</p></div>
+                 </div>
+                 <div class="drawer-subcard" style="margin-top:8px"><h4>Comparison Notes</h4>${(abEval.comparison_notes || []).map((n) => `<p>• ${escapeHtml(n)}</p>`).join('')}</div>`
+              : '<div class="module-item">Select a stored incident above and click <strong>Run Before / After A/B Test</strong> to observe the memory delta live.</div>'
+          }
+        </div>
         <div class="module-grid">
           <div class="module-card">
             <h3>Store Organizational Knowledge</h3>
@@ -1143,6 +1244,31 @@
           </div>
         </div>
       `;
+      $('#modMemSeedBtn')?.addEventListener('click', () => seedDemoOutages(true));
+      $('#modAbIncidentSelect')?.addEventListener('change', (e) => {
+        state.chatIncidentId = e.target.value;
+        renderModuleView('memory');
+      });
+      $('#modAbRunBtn')?.addEventListener('click', async () => {
+        const iid = $('#modAbIncidentSelect')?.value;
+        if (!iid) return;
+        const btn = $('#modAbRunBtn');
+        btn.disabled = true;
+        btn.textContent = 'Running A/B Test…';
+        try {
+          state.lastEvalByIncident[iid] = await api(`/api/incidents/${encodeURIComponent(iid)}/evaluate`, {
+            method: 'POST',
+            body: JSON.stringify({ use_memory: true, budget: 'mid', max_tokens: 2048 }),
+          });
+          await refreshData();
+          renderModuleView('memory');
+          showToast(`Before / After comparison ready for ${iid}`);
+        } catch (err) {
+          showToast(err.message);
+          btn.disabled = false;
+          btn.textContent = 'Run Before / After A/B Test ✦';
+        }
+      });
       $('#modKnowledgeForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
@@ -1438,17 +1564,18 @@
     if (view === 'analytics') {
       const a = state.analytics || {};
       const fo = a.fix_outcomes || {};
+      const lm = a.learning_metrics || {};
       const serviceItems = Object.entries(a.by_service || {})
         .map(([label, count]) => ({ label, count }))
         .sort((x, y) => y.count - x.count);
       const rcItems = (a.top_recurring_root_causes || []).map((r) => ({ label: r.root_cause, count: r.count }));
       mod.innerHTML = `
-        <section class="page-heading"><div><div class="eyebrow"><span class="live-dot"></span> RELIABILITY ANALYTICS</div><h1>Analytics<span class="accent">.</span></h1><p>Fix outcomes, recurring root causes, and service hotspots across stored incidents.</p></div></section>
+        <section class="page-heading"><div><div class="eyebrow"><span class="live-dot"></span> RELIABILITY ANALYTICS &amp; LEARNING CURVE</div><h1>Analytics<span class="accent">.</span></h1><p>Fix outcomes, Hindsight learning progression, recurring root causes, and service hotspots across stored incidents.</p></div></section>
         <div class="module-stats">
           <div class="module-card"><div class="eyebrow small">WORKED FIXES</div><div class="signal-number">${fo.worked ?? 0}</div><div class="module-sub">Verified successful outcomes</div></div>
           <div class="module-card"><div class="eyebrow small">FAILED FIXES</div><div class="signal-number">${fo.failed ?? 0}</div><div class="module-sub">Negative signals remembered</div></div>
-          <div class="module-card"><div class="eyebrow small">PARTIAL FIXES</div><div class="signal-number">${fo.partial ?? 0}</div><div class="module-sub">Needs follow-up</div></div>
-          <div class="module-card"><div class="eyebrow small">SYNTHETIC RECORDS</div><div class="signal-number">${a.synthetic_incidents ?? 0}</div><div class="module-sub">Total: ${a.total_incidents ?? 0} · Open: ${a.open_incidents ?? 0}</div></div>
+          <div class="module-card"><div class="eyebrow small">MEMORY-ENABLED RUNS</div><div class="signal-number">${lm.memory_enabled_runs ?? 0}</div><div class="module-sub">Out of ${lm.total_investigations ?? 0} total runs</div></div>
+          <div class="module-card"><div class="eyebrow small">MEAN TIME TO RESPOND</div><div class="signal-number">${formatMttrHtml(a.avg_resolution_seconds)}</div><div class="module-sub">${lm.resolution_rate_pct ?? 0}% resolved · ${fo.partial ?? 0} partial</div></div>
         </div>
         <div class="module-grid">
           <div class="module-card"><h3>Recurring Root Causes</h3>${renderBarsHtml(rcItems, true)}</div>
@@ -1487,8 +1614,8 @@
     }
   }
 
-  async function seedDemoOutages() {
-    if (!confirm('Seed synthetic demo incidents and retain them in Hindsight Cloud? Existing demo records are skipped.')) return;
+  async function seedDemoOutages(skipConfirm = false) {
+    if (!skipConfirm && !confirm('Seed synthetic demo incidents and retain them in Hindsight Cloud? Existing demo records are skipped.')) return;
     try {
       const res = await api('/api/demo/seed', { method: 'POST' });
       await refreshData();
@@ -1600,8 +1727,22 @@
 
   $$('.copilot-suggestions button').forEach((button) => {
     button.addEventListener('click', () => {
-      const label = button.querySelector('span')?.textContent.trim() || button.textContent.trim();
-      showToast(`${label} draft created`);
+      const action = button.dataset.action;
+      const activeId = state.incidents.some((i) => i.incident_id === state.selectedId)
+        ? state.selectedId
+        : state.incidents[0]?.incident_id;
+      if (!activeId) {
+        selectView('incidents');
+        showToast('Load demo data or declare an incident first');
+        return;
+      }
+      if (action === 'analyze-active') {
+        askWorkmind(`Analyze ${activeId} using past similar incidents in Hindsight and summarize the top root cause and next steps.`);
+      } else if (action === 'recall-fixes') {
+        askWorkmind(`For ${activeId}, recall which historical fixes worked and which fixes failed in Hindsight memory.`);
+      } else {
+        askWorkmind(`Draft a concise incident stakeholder update for ${activeId} citing current status and grounded next steps.`);
+      }
     });
   });
 
@@ -1616,15 +1757,23 @@
     if (event.key === 'Enter') sendCommand();
   });
 
-  const models = ['GPT-5.6-Codex', 'Llama-3.3-70B (Groq)', 'GPT-OSS-120B'];
-  let modelIdx = 0;
-  $('#modelBtn')?.addEventListener('click', (event) => {
-    modelIdx = (modelIdx + 1) % models.length;
-    event.currentTarget.querySelector('span').textContent = models[modelIdx];
-    showToast(`Model display switched to ${models[modelIdx]}`);
+  $('#modelBtn')?.addEventListener('click', () => {
+    const apiH = state.health.api;
+    if (apiH) {
+      showToast(`Provider: ${apiH.primary_provider} · Primary: ${apiH.primary_model || 'unset'} · Fallback: ${apiH.fallback_model || 'none'}`);
+    } else {
+      selectView('security', 'System Status');
+    }
   });
 
-  $('#agentBtn')?.addEventListener('click', () => showToast('CIPHER Autonomous Incident Agent active'));
+  $('#agentBtn')?.addEventListener('click', () => {
+    if (state.incidents.some((i) => i.incident_id === state.selectedId)) {
+      runAutonomousAgent(state.selectedId);
+    } else {
+      selectView('copilot', 'AI Copilot');
+    }
+  });
+  $('#seedOverviewBtn')?.addEventListener('click', () => seedDemoOutages(true));
   $('#attachBtn')?.addEventListener('click', openDeclare);
   $('#workspaceSwitcher')?.addEventListener('click', () => showToast('Workspace: Northstar Security'));
   $$('.sidebar-utility').forEach((btn) =>
@@ -1676,6 +1825,21 @@
     }
   }
 
+  function updateLiveClock() {
+    const el = $('#liveClock');
+    if (!el) return;
+    const now = new Date();
+    const day = String(now.getUTCDate()).padStart(2, '0');
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const mon = months[now.getUTCMonth()];
+    const yr = now.getUTCFullYear();
+    const hh = String(now.getUTCHours()).padStart(2, '0');
+    const mm = String(now.getUTCMinutes()).padStart(2, '0');
+    el.textContent = `· ${day} ${mon} ${yr} / ${hh}:${mm} UTC`;
+  }
+
+  updateLiveClock();
+  setInterval(updateLiveClock, 30000);
   bindIncidentRows();
   bindActionButtons();
   loadHealth();

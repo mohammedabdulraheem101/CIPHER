@@ -379,6 +379,11 @@ class IncidentStore:
         root_causes: dict[str, int] = {}
         fix_outcomes = {"worked": 0, "failed": 0, "partial": 0}
 
+        total_investigations = 0
+        memory_enabled_runs = 0
+        feedback_recorded = 0
+        resolution_durations_sec: list[float] = []
+
         for r in inc_rows:
             svc = r["affected_service"] if r["affected_service"] is not None else "unknown"
             sev = r["severity"] if r["severity"] is not None else "unknown"
@@ -388,6 +393,24 @@ class IncidentStore:
             if rc:
                 key = rc.strip().lower()
                 root_causes[key] = root_causes.get(key, 0) + 1
+            invs = r.get("investigations") or []
+            total_investigations += len(invs)
+            for inv in invs:
+                if inv.get("use_memory") is True or inv.get("memory_evidence"):
+                    memory_enabled_runs += 1
+            feedback_recorded += len(r.get("feedback") or [])
+            if r["status"] == "resolved":
+                end_ts = r.get("resolved_at") or r.get("updated_at")
+                start_ts = r.get("created_at")
+                if end_ts and start_ts:
+                    try:
+                        from datetime import datetime
+                        dt_start = datetime.fromisoformat(str(start_ts).replace("Z", "+00:00"))
+                        dt_end = datetime.fromisoformat(str(end_ts).replace("Z", "+00:00"))
+                        diff = max(0.0, (dt_end - dt_start).total_seconds())
+                        resolution_durations_sec.append(diff)
+                    except ValueError:
+                        pass
 
         for r in fb_rows:
             outcome = r["outcome"]
@@ -399,6 +422,11 @@ class IncidentStore:
             key=lambda x: x["count"],
             reverse=True,
         )[:10]
+        avg_resolution_seconds = (
+            round(sum(resolution_durations_sec) / len(resolution_durations_sec), 1)
+            if resolution_durations_sec
+            else None
+        )
         return {
             "total_incidents": total,
             "resolved_incidents": resolved,
@@ -408,6 +436,13 @@ class IncidentStore:
             "by_severity": severities,
             "top_recurring_root_causes": top_root_causes,
             "fix_outcomes": fix_outcomes,
+            "avg_resolution_seconds": avg_resolution_seconds,
+            "learning_metrics": {
+                "total_investigations": total_investigations,
+                "memory_enabled_runs": memory_enabled_runs,
+                "feedback_recorded": feedback_recorded,
+                "resolution_rate_pct": round((resolved / total) * 100) if total else 0,
+            },
         }
 
     # ---------- Knowledge ----------

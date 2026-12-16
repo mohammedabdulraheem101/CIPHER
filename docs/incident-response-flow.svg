@@ -31,17 +31,17 @@
     <text x="146" y="88" font-size="11" font-weight="700" fill="#ff5464" letter-spacing="0.8">1 · INTAKE &amp; RETAIN</text>
     <text x="146" y="114" font-size="13" font-weight="700" fill="#ffffff">New Outage Reported</text>
     <text x="146" y="136" font-size="10.5" fill="#c2c6ce">Service, severity, error logs</text>
-    <text x="146" y="153" font-size="10" fill="#9ea3ac">Saved locally + Hindsight bank</text>
+    <text x="146" y="153" font-size="10" fill="#9ea3ac">SQLite DB + Hindsight bank</text>
 
     <text x="400" y="88" font-size="11" font-weight="700" fill="#ff5464" letter-spacing="0.8">2 · RECALL &amp; CURATE</text>
     <text x="400" y="114" font-size="13" font-weight="700" fill="#ffffff">Past Outage Retrieval</text>
     <text x="400" y="136" font-size="10.5" fill="#c2c6ce">Deduplicate &amp; classify causes</text>
     <text x="400" y="153" font-size="10" fill="#9ea3ac">Worked vs Failed vs Risky fixes</text>
 
-    <text x="654" y="88" font-size="11" font-weight="700" fill="#ff5464" letter-spacing="0.8">3 · GROUNDED REASONING</text>
-    <text x="654" y="114" font-size="13" font-weight="700" fill="#ffffff">Groq AI Investigation</text>
-    <text x="654" y="136" font-size="10.5" fill="#c2c6ce">Cites retrieved INC-* IDs</text>
-    <text x="654" y="153" font-size="10" fill="#9ea3ac">Calibrates confidence &amp; gaps</text>
+    <text x="654" y="88" font-size="11" font-weight="700" fill="#ff5464" letter-spacing="0.8">3 · AGENT &amp; COPILOT</text>
+    <text x="654" y="114" font-size="13" font-weight="700" fill="#ffffff">Schema-Guarded Reasoning</text>
+    <text x="654" y="136" font-size="10.5" fill="#c2c6ce">FreeLLMAPI + Groq fallback</text>
+    <text x="654" y="153" font-size="10" fill="#9ea3ac">A/B Memory ON vs OFF proof</text>
 
     <text x="941" y="88" font-size="11" font-weight="700" fill="#46d697" letter-spacing="0.8">4 · VERIFY &amp; LEARN</text>
     <text x="941" y="114" font-size="13" font-weight="700" fill="#ffffff">Engineer Feedback Retained</text>
