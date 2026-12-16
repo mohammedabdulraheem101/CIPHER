@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CIPHER â€” AI Incident Intelligence</title>
+  <title>CIPHER - AI Incident Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -25,26 +25,34 @@
           <div class="brand-sub">Incident Intelligence</div>
         </div>
       </div>
-            <nav class="nav">
-        <button class="nav-item active" data-view="overview"><span class="nav-icon">O</span> Overview</button>
-      </section>
-        <button class="nav-item" data-view="memory"><span class="nav-icon">M</span> Organizational Memory</button>
-        <button class="nav-item" data-view="assistant"><span class="nav-icon">A</span> AI Assistant</button>
-        <button class="nav-item" data-view="submit"><span class="nav-icon">+</span> New Incident</button>
-        <button class="nav-item" data-view="investigate"><span class="nav-icon">I</span> Investigate</button>
-        <button class="nav-item" data-view="history"><span class="nav-icon">H</span> Incident History</button>
-        <button class="nav-item" data-view="meetings"><span class="nav-icon">G</span> Meetings</button>
-        <button class="nav-item" data-view="projects"><span class="nav-icon">P</span> Projects</button>
-        <button class="nav-item" data-view="knowledge"><span class="nav-icon">K</span> Knowledge Hub</button>
-        <button class="nav-item" data-view="proactive"><span class="nav-icon">!</span> Proactive Intelligence</button>
-        <button class="nav-item" data-view="security"><span class="nav-icon">S</span> Security</button>
-        <button class="nav-item" data-view="integrations"><span class="nav-icon">X</span> Integrations</button>
-        <button class="nav-item" data-view="analytics"><span class="nav-icon">D</span> Analytics</button>
+      <nav class="nav" aria-label="Main navigation">
+        <div class="nav-group">
+          <p class="nav-section-label">Command center</p>
+          <button class="nav-item active" data-view="overview"><span class="nav-icon">O</span> Overview</button>
+          <button class="nav-item" data-view="submit"><span class="nav-icon">+</span> New Incident</button>
+          <button class="nav-item" data-view="investigate"><span class="nav-icon">I</span> Investigate</button>
+          <button class="nav-item" data-view="history"><span class="nav-icon">H</span> Incident history</button>
+        </div>
+        <div class="nav-group">
+          <p class="nav-section-label">Organizational knowledge</p>
+          <button class="nav-item" data-view="memory"><span class="nav-icon">M</span> Organizational memory</button>
+          <button class="nav-item" data-view="assistant"><span class="nav-icon">A</span> AI assistant</button>
+          <button class="nav-item" data-view="meetings"><span class="nav-icon">G</span> Meetings</button>
+          <button class="nav-item" data-view="projects"><span class="nav-icon">P</span> Projects</button>
+          <button class="nav-item" data-view="knowledge"><span class="nav-icon">K</span> Knowledge hub</button>
+        </div>
+        <div class="nav-group">
+          <p class="nav-section-label">Intelligence &amp; system</p>
+          <button class="nav-item" data-view="proactive"><span class="nav-icon">!</span> Proactive intelligence</button>
+          <button class="nav-item" data-view="analytics"><span class="nav-icon">D</span> Analytics</button>
+          <button class="nav-item" data-view="security"><span class="nav-icon">S</span> Security</button>
+          <button class="nav-item" data-view="integrations"><span class="nav-icon">X</span> Integrations</button>
+        </div>
       </nav>
       <div class="sidebar-foot">
         <div class="status-pill" id="systemStatusPill">
           <span class="dot dot-muted" id="systemDot"></span>
-          <span id="systemStatusText">Checking systemâ€¦</span>
+          <span id="systemStatusText">Checking system...</span>
         </div>
         <p class="sidebar-note">Memory: Hindsight Cloud<br/>Reasoning: Groq</p>
         <p class="sidebar-note muted">Synthetic demo data is labeled in the UI.</p>
@@ -71,22 +79,22 @@
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-label">Total incidents</div>
-            <div class="stat-value" id="statTotal">â€”</div>
+            <div class="stat-value" id="statTotal">--</div>
             <div class="stat-meta" id="statTotalMeta">Across all services</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Open</div>
-            <div class="stat-value" id="statOpen">â€”</div>
+            <div class="stat-value" id="statOpen">--</div>
             <div class="stat-meta">Needs investigation or verification</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Resolved</div>
-            <div class="stat-value" id="statResolved">â€”</div>
+            <div class="stat-value" id="statResolved">--</div>
             <div class="stat-meta">Verified fix recorded</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Fix outcomes</div>
-            <div class="stat-value small" id="statOutcomes">â€”</div>
+            <div class="stat-value small" id="statOutcomes">--</div>
             <div class="stat-meta">Worked / failed / partial</div>
           </div>
         </div>
@@ -107,7 +115,7 @@
             </div>
             <div class="callout" id="healthCallout">
               <div class="callout-title">System status</div>
-              <div class="callout-body" id="healthDetails">Checking Hindsight and Groq connectivityâ€¦</div>
+              <div class="callout-body" id="healthDetails">Checking Hindsight and Groq connectivity...</div>
             </div>
           </div>
 
@@ -123,7 +131,7 @@
               <table class="table">
                 <thead><tr><th>ID</th><th>Title</th><th>Service</th><th>Severity</th><th>Status</th></tr></thead>
                 <tbody id="recentIncidentsBody">
-                  <tr><td colspan="5" class="empty">Loadingâ€¦</td></tr>
+                  <tr><td colspan="5" class="empty">Loading...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -153,7 +161,7 @@
               <label class="field">
                 <span>Severity <span class="req">*</span></span>
                 <select name="severity" required>
-                  <option value="">Select severityâ€¦</option>
+                  <option value="">Select severity...</option>
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
                   <option value="medium">Medium</option>
@@ -171,7 +179,7 @@
             </label>
             <label class="field">
               <span>Error logs / signals</span>
-              <textarea name="error_logs" rows="7" class="mono" placeholder="Paste relevant stack traces, error messages, metrics, or alertsâ€¦"></textarea>
+              <textarea name="error_logs" rows="7" class="mono" placeholder="Paste relevant stack traces, error messages, metrics, or alerts..."></textarea>
             </label>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary" id="submitIncidentBtn">Save & retain in Hindsight</button>
@@ -195,7 +203,7 @@
               <label class="field">
                 <span>Select incident</span>
                 <select id="investigateIncidentSelect">
-                  <option value="">Loading incidentsâ€¦</option>
+                  <option value="">Loading incidents...</option>
                 </select>
               </label>
               <div class="form-row">
@@ -267,7 +275,7 @@
                 <label class="field">
                   <span>Outcome <span class="req">*</span></span>
                   <select name="outcome" required>
-                    <option value="">Select outcomeâ€¦</option>
+                    <option value="">Select outcome...</option>
                     <option value="worked">Worked (verified)</option>
                     <option value="failed">Failed</option>
                     <option value="partial">Partially worked</option>
@@ -296,7 +304,7 @@
               </label>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="submitFeedbackBtn">Save outcome & retain learning</button>
-                <span class="form-hint">Only verified outcomes should be marked â€œWorkedâ€.</span>
+                <span class="form-hint">Only verified outcomes should be marked "Worked".</span>
               </div>
             </form>
           </div>
@@ -312,14 +320,14 @@
               <p class="panel-sub">Local incident record with investigation and feedback history. Memory retrieval comes from Hindsight.</p>
             </div>
             <div class="filters">
-              <input type="text" id="historySearch" class="input" placeholder="Search title, service, IDâ€¦" />
+              <input type="text" id="historySearch" class="input" placeholder="Search title, service, ID..." />
             </div>
           </div>
           <div class="table-wrap">
             <table class="table">
               <thead><tr><th>ID</th><th>Title</th><th>Service</th><th>Severity</th><th>Status</th><th>Created</th><th>Label</th><th></th></tr></thead>
               <tbody id="historyBody">
-                <tr><td colspan="8" class="empty">Loadingâ€¦</td></tr>
+                <tr><td colspan="8" class="empty">Loading...</td></tr>
               </tbody>
             </table>
           </div>
@@ -331,22 +339,22 @@
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-label">Worked fixes</div>
-            <div class="stat-value good" id="anWorked">â€”</div>
+            <div class="stat-value good" id="anWorked">--</div>
             <div class="stat-meta">Verified successful outcomes</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Failed fixes</div>
-            <div class="stat-value bad" id="anFailed">â€”</div>
+            <div class="stat-value bad" id="anFailed">--</div>
             <div class="stat-meta">Negative signals (important to remember)</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Partial fixes</div>
-            <div class="stat-value warn" id="anPartial">â€”</div>
+            <div class="stat-value warn" id="anPartial">--</div>
             <div class="stat-meta">Needs follow-up</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Synthetic records</div>
-            <div class="stat-value" id="anSynthetic">â€”</div>
+            <div class="stat-value" id="anSynthetic">--</div>
             <div class="stat-meta">Demo data labeled synthetic</div>
           </div>
         </div>
