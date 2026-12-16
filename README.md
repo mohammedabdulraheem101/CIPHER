@@ -167,6 +167,19 @@ cp .env.example .env
 uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
+Or use the repository launcher, which validates that the selected Python
+interpreter is executable before starting FastAPI:
+
+```bash
+./scripts/start_backend.sh
+```
+
+> **Important:** Do not use a static file preview server for CIPHER. It can
+> render the dashboard, but `/api/*` requests will return 404 because the
+> FastAPI backend is not running. If the launcher reports a broken `.venv`,
+> recreate it with an installed Python 3.10+ interpreter and reinstall the
+> dependencies.
+
 - **Primary CIPHER UI/UX:** `http://127.0.0.1:8000/`
 - **Legacy Multi-Tab UI:** `http://127.0.0.1:8000/legacy`
 - **API Reference (ReDoc):** `http://127.0.0.1:8000/redoc`
