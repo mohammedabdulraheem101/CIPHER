@@ -1,0 +1,284 @@
+/* Reference refinement: light ambient canvas, architectural silver & crimson rays, 3D C emblem, and floating charcoal command bar. */
+html,
+body {
+  background: #f8f9fb !important;
+}
+
+.background-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.98), transparent 45%),
+    radial-gradient(circle at 92% 94%, rgba(255, 31, 54, 0.08), transparent 34%),
+    linear-gradient(135deg, #ffffff 0%, #f4f6f9 55%, #eef1f5 100%);
+}
+
+.bg-rays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.background-emblem {
+  position: fixed;
+  z-index: 0;
+  right: 9%;
+  top: 108px;
+  width: 575px;
+  height: 575px;
+  pointer-events: none;
+  opacity: 0.96;
+  transform: rotate(0deg);
+  filter: drop-shadow(0 18px 34px rgba(15, 23, 42, 0.08));
+}
+
+.window-controls {
+  position: fixed;
+  top: 10px;
+  right: 18px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.win-btn {
+  width: 22px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #1f2328;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0;
+  transition: color 0.16s, background 0.16s;
+}
+
+.win-btn:hover,
+.win-btn.active {
+  color: #000000;
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.win-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Layout toggle states */
+body.hide-sidebar .sidebar {
+  display: none;
+}
+
+body.hide-sidebar .command-bar {
+  left: 28px;
+}
+
+body.hide-copilot .dashboard-grid {
+  grid-template-columns: 1fr;
+}
+
+body.hide-copilot .right-column {
+  display: none;
+}
+
+body.hide-command .command-bar {
+  display: none;
+}
+
+body.hide-command .page-content {
+  padding-bottom: 36px;
+}
+
+/* Bottom Floating Charcoal Command Bar */
+.command-bar {
+  position: fixed;
+  z-index: 4;
+  left: 218px;
+  right: 28px;
+  bottom: 16px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3c3e42, #2f3134);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.command-agent,
+.command-model,
+.command-attach {
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: #e4e6eb;
+  font: 500 11.5px Manrope, sans-serif;
+  cursor: pointer;
+}
+
+.command-agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+}
+
+.agent-logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #1a1e24;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.agent-logo svg {
+  width: 21px;
+  height: 21px;
+}
+
+.agent-pill {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #e6e8ed;
+}
+
+.command-chevron-svg {
+  width: 13px;
+  height: 13px;
+  color: #a6aab2;
+}
+
+.command-composer {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #f4f5f7;
+  padding: 0 10px;
+  outline: none;
+  font: 12px Manrope, sans-serif;
+}
+
+.command-composer::placeholder {
+  color: #d0d3da;
+}
+
+.command-model {
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #d6d9e0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.command-agent:hover .agent-pill,
+.command-model:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.command-attach {
+  width: 34px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: #d4d7de;
+  padding: 0;
+}
+
+.command-attach:hover {
+  color: #ffffff;
+}
+
+.command-attach svg {
+  width: 18px;
+  height: 18px;
+}
+
+.command-send {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: #f3f4f6;
+  color: #1c1e22;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition: background 0.16s, transform 0.16s;
+}
+
+.command-send:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.command-send svg {
+  width: 17px;
+  height: 17px;
+}
+
+@media (max-width: 820px) {
+  .background-emblem {
+    display: none;
+  }
+  .command-bar {
+    left: 84px;
+    right: 14px;
+    bottom: 14px;
+  }
+  .command-model {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .command-bar {
+    left: 12px;
+    right: 12px;
+    height: 54px;
+    padding: 6px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+  .agent-pill,
+  .command-attach {
+    display: none;
+  }
+  .command-composer {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  .command-send {
+    width: 34px;
+    height: 34px;
+  }
+}
