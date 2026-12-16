@@ -236,14 +236,15 @@
         </header>
 
         <div class="page-content">
-          <section class="page-heading">
-            <div>
-              <div class="eyebrow"><span class="live-dot"></span> LIVE OPERATIONS <span class="mono">· 16 DEC 2026 / 09:41 UTC</span></div>
-              <h1>Good morning, Alex<span class="accent">.</span></h1>
-              <p>Here’s what needs your attention across the organization.</p>
-            </div>
-            <button class="primary-button" id="newIncident" type="button"><span>+</span> Declare Incident</button>
-          </section>
+          <div id="overviewShell">
+            <section class="page-heading">
+              <div>
+                <div class="eyebrow"><span class="live-dot"></span> LIVE OPERATIONS <span class="mono">· 16 DEC 2026 / 09:41 UTC</span></div>
+                <h1>Good morning, Alex<span class="accent">.</span></h1>
+                <p>Here’s what needs your attention across the organization.</p>
+              </div>
+              <button class="primary-button" id="newIncident" type="button"><span>+</span> Declare Incident</button>
+            </section>
 
           <section class="signal-grid">
             <article class="signal-card critical">
@@ -429,6 +430,8 @@
               </article>
             </aside>
           </section>
+          </div>
+          <section class="module-view hidden" id="moduleView" aria-live="polite"></section>
         </div>
       </main>
     </div>
@@ -490,11 +493,83 @@
       <div class="drawer-top"><span class="eyebrow small">INCIDENT DETAIL</span><button class="close-drawer" id="closeDrawer" type="button">×</button></div>
       <div class="drawer-identity"><span class="drawer-severity"></span><div><span class="drawer-id" id="drawerId">INC-2841</span><h2 id="drawerTitle">Suspicious OAuth activity</h2></div><span class="status-pill red">P1</span></div>
       <div class="drawer-status"><span class="status-pill red">INVESTIGATING</span><span>Opened 18 minutes ago</span><span>·</span><span>Identity platform</span></div>
-      <div class="drawer-block"><div class="drawer-label">AI ASSESSMENT <span>✦ 92% confidence</span></div><p id="drawerAssessment">This incident matches a known token theft pattern from Q3. Three unfamiliar sessions were created within 90 seconds of an OAuth consent event.</p><button class="evidence-link" type="button">View 14 supporting memories <span>↗</span></button></div>
-      <div class="drawer-block"><div class="drawer-label">RECOMMENDED RESPONSE</div><div class="action-list"><button type="button"><span class="action-number">01</span><span><b>Revoke active sessions</b><small>8 sessions · Identity platform</small></span><span>→</span></button><button type="button"><span class="action-number">02</span><span><b>Rotate OAuth credentials</b><small>Owner: Identity team</small></span><span>→</span></button><button type="button"><span class="action-number">03</span><span><b>Notify affected users</b><small>Draft ready for review</small></span><span>→</span></button></div></div>
+      <div class="drawer-block" id="drawerDescriptionBlock" hidden><div class="drawer-label">DESCRIPTION &amp; SIGNALS</div><p id="drawerDescription"></p><pre class="drawer-logs" id="drawerLogs"></pre></div>
+      <div class="drawer-block">
+        <div class="drawer-label">INVESTIGATION CONTROLS</div>
+        <div class="drawer-controls-grid">
+          <label>MEMORY BUDGET
+            <select id="drawerBudget">
+              <option value="low">Low</option>
+              <option value="mid" selected>Mid</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label>MAX TOKENS
+            <input id="drawerMaxTokens" type="number" min="256" max="8192" value="2048" />
+          </label>
+        </div>
+        <div class="drawer-btn-row">
+          <button class="primary-button" id="runAutonomousBtn" type="button">Run Autonomous Agent ✦</button>
+          <button class="secondary-button" id="investigateIncidentBtn" type="button">Investigate with Memory ↗</button>
+          <button class="secondary-button" id="investigateNoMemBtn" type="button">Run without Memory</button>
+          <button class="secondary-button" id="evaluateIncident" type="button">A/B Evaluate</button>
+        </div>
+      </div>
+      <div class="drawer-block"><div class="drawer-label">AI ASSESSMENT <span id="drawerConfidence">✦ 92% confidence</span></div><p id="drawerAssessment">This incident matches a known token theft pattern from Q3. Three unfamiliar sessions were created within 90 seconds of an OAuth consent event.</p><div id="drawerInvestigateMeta" class="drawer-meta-list"></div><div id="drawerRootCauses"></div><div id="drawerWarnings"></div><div id="drawerAgentTrace"></div><button class="evidence-link" id="drawerEvidenceBtn" type="button">View 14 supporting memories <span>↗</span></button><div id="drawerMemoriesList" class="drawer-memories" hidden></div></div>
+      <div class="drawer-block"><div class="drawer-label">RECOMMENDED RESPONSE</div><div class="action-list" id="drawerActionList"><button type="button"><span class="action-number">01</span><span><b>Revoke active sessions</b><small>8 sessions · Identity platform</small></span><span>→</span></button><button type="button"><span class="action-number">02</span><span><b>Rotate OAuth credentials</b><small>Owner: Identity team</small></span><span>→</span></button><button type="button"><span class="action-number">03</span><span><b>Notify affected users</b><small>Draft ready for review</small></span><span>→</span></button></div></div>
       <div class="drawer-block"><div class="drawer-label">OWNERS <span>+ Add</span></div><div class="drawer-owners"><span class="mini-avatar purple">HK</span><span class="mini-avatar orange">AR</span><span><b>Hannah Kim</b> · Alex Rivera</span></div></div>
-      <div class="drawer-footer"><button class="secondary-button" id="resolveIncident" type="button">Resolve incident</button><button class="primary-button" id="escalateIncident" type="button">Escalate ↗</button></div>
+      <div class="drawer-block" id="drawerFeedbackBlock">
+        <div class="drawer-label">RECORD OUTCOME (RETAIN &amp; LEARN)</div>
+        <form id="drawerFeedbackForm" class="cipher-form">
+          <input type="hidden" name="investigation_id" id="drawerFeedbackInvId" />
+          <div class="form-row">
+            <select name="outcome" required>
+              <option value="worked">Worked (verified)</option>
+              <option value="failed">Failed (negative signal)</option>
+              <option value="partial">Partial (temporary / incomplete)</option>
+            </select>
+            <input id="drawerFeedbackInvLabel" placeholder="Linked run (optional)" readonly />
+          </div>
+          <input name="root_cause" placeholder="Verified root cause..." required minlength="3" />
+          <input name="fix_applied" placeholder="Fix applied..." required minlength="3" />
+          <textarea name="investigation_steps" rows="2" placeholder="Investigation steps taken (optional)"></textarea>
+          <textarea name="notes" rows="2" placeholder="Verification notes / evidence links (optional)"></textarea>
+          <button class="secondary-button" type="submit" id="submitDrawerFeedback">Save outcome &amp; retain in Hindsight</button>
+        </form>
+      </div>
     </aside>
+
+    <div class="modal-backdrop" id="declareBackdrop"></div>
+    <section class="cipher-modal" id="declareModal" aria-label="New Incident" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow small">INCIDENT INTAKE</span>
+          <h2>New Incident</h2>
+        </div>
+        <button class="close-drawer" id="closeDeclareModal" type="button">×</button>
+      </div>
+      <form id="declareForm" class="cipher-form">
+        <label>Title <input name="title" required minlength="3" placeholder="e.g., Checkout API returning 500 after deployment" /></label>
+        <div class="form-row">
+          <label>Affected service <input name="affected_service" required minlength="2" placeholder="e.g., checkout-service" /></label>
+          <label>Severity
+            <select name="severity">
+              <option value="critical">Critical (P1)</option>
+              <option value="high">High (P2)</option>
+              <option value="medium">Medium (P3)</option>
+              <option value="low">Low (P4)</option>
+            </select>
+          </label>
+        </div>
+        <label>Description <textarea name="description" required minlength="10" rows="3" placeholder="What happened, impact, and recent changes..."></textarea></label>
+        <label>Error logs / signals <textarea name="error_logs" rows="3" placeholder="Paste stack traces, alerts, or log snippets..."></textarea></label>
+        <label class="checkbox-row"><input type="checkbox" name="synthetic" /> Mark as synthetic test/demo incident</label>
+        <div class="drawer-footer">
+          <button class="secondary-button" id="cancelDeclareModal" type="button">Cancel</button>
+          <button class="primary-button" id="submitDeclareForm" type="submit">Save &amp; Retain Incident</button>
+        </div>
+      </form>
+    </section>
 
     <div class="toast" id="toast">Incident declaration flow opened <span>×</span></div>
     <script src="app.js"></script>
