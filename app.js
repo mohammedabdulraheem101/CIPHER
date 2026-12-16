@@ -21,6 +21,7 @@
     conversations: [],
     activeConversationId: null,
     chatBusy: false,
+    briefingBusy: false,
     chatIncidentId: '',
   };
 
@@ -742,12 +743,17 @@
 
   async function askWorkmind(prompt) {
     const q = (prompt || '').trim();
-    if (!q) return;
+    if (!q || state.briefingBusy) return;
     if (!state.apiReachable) {
       showToast('Backend offline — start uvicorn backend.main:app for live Workmind answers');
       return;
     }
     const activeInc = state.incidents.some((i) => i.incident_id === state.selectedId) ? state.selectedId : null;
+    state.briefingBusy = true;
+    const sendBtn = $('#sendChat');
+    const cmdBtn = $('#commandSend');
+    if (sendBtn) sendBtn.disabled = true;
+    if (cmdBtn) cmdBtn.disabled = true;
     showToast('Querying CIPHER assistant, Hindsight memory & LLM…');
     try {
       const res = await api('/api/assistant/chat', {
@@ -767,6 +773,10 @@
     } catch (err) {
       $('.briefing p').textContent = `Unable to query assistant: ${err.message}`;
       showToast(err.message);
+    } finally {
+      state.briefingBusy = false;
+      if (sendBtn) sendBtn.disabled = false;
+      if (cmdBtn) cmdBtn.disabled = false;
     }
   }
 

@@ -154,6 +154,7 @@ class HindsightMemoryService:
         self.settings = settings
         self.bank_id = settings.hindsight_bank_id
         self._clients = local()
+        self._ensured_bank: dict[str, Any] | None = None
 
     @property
     def configured(self) -> bool:
@@ -181,8 +182,10 @@ class HindsightMemoryService:
 
         return client
 
-    def ensure_bank(self) -> dict[str, Any]:
+    def ensure_bank(self, *, force: bool = False) -> dict[str, Any]:
         """Create the CIPHER bank if needed. Safe to call repeatedly."""
+        if self._ensured_bank is not None and not force:
+            return self._ensured_bank
         client = self.client()
         try:
             resp = client.create_bank(
@@ -203,21 +206,24 @@ class HindsightMemoryService:
                     "Warn when evidence is weak, conflicting, or hypothetical."
                 ),
             )
-            return {"status": "created", "bank_id": self.bank_id, "profile": _safe_model_dump(resp)}
+            self._ensured_bank = {"status": "created", "bank_id": self.bank_id, "profile": _safe_model_dump(resp)}
+            return self._ensured_bank
         except Exception as e:
             logger.info("create_bank returned/raised %s; attempting to continue", e)
             get_bank = getattr(client, "get_bank", None)
             if callable(get_bank):
                 try:
                     bank = get_bank(self.bank_id)
-                    return {"status": "exists", "bank_id": self.bank_id, "profile": _safe_model_dump(bank)}
+                    self._ensured_bank = {"status": "exists", "bank_id": self.bank_id, "profile": _safe_model_dump(bank)}
+                    return self._ensured_bank
                 except Exception as get_err:
                     logger.info("get_bank failed for %s: %s", self.bank_id, get_err)
             list_banks = getattr(client, "list_banks", None)
             if callable(list_banks):
                 try:
                     listed = _safe_model_dump(list_banks())
-                    return {"status": "unknown", "bank_id": self.bank_id, "note": str(e), "banks_probe": listed}
+                    self._ensured_bank = {"status": "unknown", "bank_id": self.bank_id, "note": str(e), "banks_probe": listed}
+                    return self._ensured_bank
                 except Exception:
                     pass
             return {"status": "unknown", "bank_id": self.bank_id, "note": str(e)}
@@ -231,7 +237,7 @@ class HindsightMemoryService:
             }
         try:
             client = self.client()
-            bank_info = self.ensure_bank()
+            bank_info = self.ensure_bank(force=True)
             probe = client.recall(
                 bank_id=self.bank_id,
                 query="health check probe for cipher memory",

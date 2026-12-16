@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Any
 
 from groq import Groq, APIConnectionError, APIStatusError, APIError
@@ -100,6 +101,7 @@ class GroqReasoningService:
         self._client: Groq | None = None
         self._freellmapi_client: OpenAI | None = None
         self._quota_exhausted_models: set[str] = set()
+        self._quota_cooldown_until: dict[str, float] = {}
 
     @property
     def configured(self) -> bool:
@@ -133,7 +135,7 @@ class GroqReasoningService:
         if not self.groq_configured:
             raise RuntimeError("Groq is not configured. Set GROQ_API_KEY in .env.")
         if self._client is None:
-            self._client = Groq(api_key=self.settings.groq_api_key, max_retries=0)
+            self._client = Groq(api_key=self.settings.groq_api_key, timeout=25.0, max_retries=0)
         return self._client
 
     def freellmapi_client(self) -> OpenAI:
@@ -143,6 +145,7 @@ class GroqReasoningService:
             self._freellmapi_client = OpenAI(
                 api_key=self.settings.freellmapi_api_key,
                 base_url=self.settings.freellmapi_base_url,
+                timeout=20.0,
                 max_retries=0,
             )
         return self._freellmapi_client
@@ -248,8 +251,15 @@ class GroqReasoningService:
             raise RuntimeError("No Groq primary or fallback model is configured.")
 
         completions = self.client().chat.completions
+        now = time.monotonic()
         for model in models:
-            if model in self._quota_exhausted_models:
+            cooldown_until = self._quota_cooldown_until.get(model)
+            if cooldown_until is not None:
+                if now < cooldown_until:
+                    continue
+                self._quota_cooldown_until.pop(model, None)
+                self._quota_exhausted_models.discard(model)
+            elif model in self._quota_exhausted_models:
                 continue
             try:
                 completion = completions.create(model=model, **kwargs)
@@ -257,8 +267,18 @@ class GroqReasoningService:
             except APIStatusError as exc:
                 if not _is_quota_rate_limit(exc):
                     raise
+                retry_sec = 45.0
+                resp = getattr(exc, "response", None)
+                hdrs = getattr(resp, "headers", None) or {}
+                raw_retry = hdrs.get("retry-after") if hasattr(hdrs, "get") else None
+                if raw_retry is not None:
+                    try:
+                        retry_sec = max(15.0, min(float(raw_retry), 120.0))
+                    except (TypeError, ValueError):
+                        retry_sec = 45.0
+                self._quota_cooldown_until[model] = time.monotonic() + retry_sec
                 self._quota_exhausted_models.add(model)
-                logger.warning("Groq quota exhausted for model %s; it will be skipped for this process.", model)
+                logger.warning("Groq quota exhausted for model %s; cooling down for %.0fs.", model, retry_sec)
 
         raise GroqQuotaExhaustedError(models)
 

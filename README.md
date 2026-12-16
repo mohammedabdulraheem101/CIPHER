@@ -4,7 +4,7 @@
 
 ![CIPHER Live Dashboard Motion Preview](docs/cipher-dashboard-motion.svg)
 
-CIPHER is an experience-driven AI incident response and organizational memory platform built with **FastAPI**, **SQLite**, **Hindsight Cloud** (persistent semantic/temporal memory), and dual-provider LLM reasoning (**FreeLLMAPI + quota-aware Groq fallback** using `openai/gpt-oss-120b` and `qwen/qwen3-32b`). Instead of diagnosing outages from scratch or hallucinating generic playbooks, CIPHER retains incidents, autonomous investigations, and outcome feedback in Hindsight Cloud, deduplicates and curates relevant past outages when a new incident hits, proves memory value with **Before vs. After (Memory OFF vs. ON)** comparisons, and flags temporary/risky workarounds requiring engineer approval.
+CIPHER is an experience-driven AI incident response and organizational memory platform built with **FastAPI**, **SQLite**, **Hindsight Cloud** (persistent semantic/temporal memory), and dual-provider LLM reasoning (**FreeLLMAPI + quota-aware Groq fallback** using `openai/gpt-oss-120b` and `qwen/qwen3.8-27b`). Instead of diagnosing outages from scratch or hallucinating generic playbooks, CIPHER retains incidents, autonomous investigations, and outcome feedback in Hindsight Cloud, deduplicates and curates relevant past outages when a new incident hits, proves memory value with **Before vs. After (Memory OFF vs. ON)** comparisons, and flags temporary/risky workarounds requiring engineer approval.
 
 - **Walkthrough Demo Video:** [`docs/cipher-demo.mp4`](docs/cipher-demo.mp4) (1080p narrated overview of CIPHER's Hindsight memory loop, autonomous agent, and live dashboard)
 
@@ -41,7 +41,7 @@ Raw vector recall can surface duplicate observations, speculative guesses, faile
 
 | Surface | Implemented Capabilities | Code / Route |
 |---|---|---|
-| **Unified UI/UX (`main` + `UI/UX` branches)** | Light-canvas architectural dashboard + floating dark-charcoal cards, window layout toggles, live UTC clock, real-time SQLite KPI & MTTR cards, 1-click **Load Demo Data** onboarding, live queue filters (`All` / `Critical` / `Open`), `+ Declare Incident` modal, `⌘K` command palette, interactive `Workmind Copilot`, and bottom command bar (plus legacy `/legacy` UI). | [`index.html`](index.html), [`app.js`](app.js), [`reference-theme.css`](reference-theme.css), [`reference-final.css`](reference-final.css), [`drawer.css`](drawer.css), [`command.css`](command.css), [`frontend/`](frontend/) |
+| **Updated UI/UX (`main` + `UI/UX` branches)** | Light-canvas architectural dashboard + floating dark-charcoal cards, window layout toggles, live UTC clock, real-time SQLite KPI & MTTR cards, 1-click **Load Demo Data** onboarding, live queue filters (`All` / `Critical` / `Open`), `+ Declare Incident` modal, `⌘K` command palette, interactive `Workmind Copilot`, and bottom command bar (plus legacy `/legacy` UI). | [`index.html`](index.html), [`app.js`](app.js), [`reference-theme.css`](reference-theme.css), [`reference-final.css`](reference-final.css), [`drawer.css`](drawer.css), [`command.css`](command.css), [`frontend/`](frontend/) |
 | **Autonomous Investigation Agent** | Multi-step read-only investigation loop (`get_incident`, `list_service_incidents`, `inspect_error_logs`, `recall_similar_incidents`) with full tool execution trace and provider/model attribution. | `POST /api/agent/incidents/{incident_id}/run` ([`backend/agent.py`](backend/agent.py)) |
 | **Multi-Turn AI Copilot** | Tool-using organizational assistant (`get_platform_overview`, `list_incidents`, `get_incident_detail`, `search_knowledge`, `list_meetings`, `list_projects`, `get_proactive_signals`, `recall_organizational_memory`, `run_incident_investigation`) with conversation history. | `POST /api/assistant/chat` ([`backend/assistant.py`](backend/assistant.py)) |
 | **Before / After Memory Proof & Learning Curve** | Interactive side-by-side **Memory OFF vs. Hindsight Memory ON** evaluation (`comparison_notes`) plus live Hindsight readiness, memory-guided run count, worked/failed fix ratios, and resolution metrics. | `POST /api/incidents/{incident_id}/evaluate`, `Memory & Graph` & `Analytics` views |
@@ -79,7 +79,7 @@ Raw vector recall can surface duplicate observations, speculative guesses, faile
 ┌───────────────────────────────┐  ┌───────────────────────────────────┐
 │  Hindsight Cloud              │  │  FreeLLMAPI & Groq API            │
 │  (HINDSIGHT_BANK_ID)          │  │  (openai/gpt-oss-120b +           │
-│                               │  │   qwen/qwen3-32b fallback)        │
+│                               │  │   qwen/qwen3.8-27b fallback)      │
 └───────────────────────────────┘  └───────────────────────────────────┘
 ```
 
@@ -163,7 +163,7 @@ cp .env.example .env
 | `FREELLMAPI_MODEL` | Optional | `openai/gpt-oss-120b` | FreeLLMAPI chat model |
 | `GROQ_API_KEY` | Yes (or FreeLLMAPI) | — | Groq API key |
 | `GROQ_PRIMARY_MODEL` | No | `openai/gpt-oss-120b` | Primary Groq model |
-| `GROQ_FALLBACK_MODEL` | No | `qwen/qwen3-32b` | Quota-exhaustion fallback Groq model |
+| `GROQ_FALLBACK_MODEL` | No | `qwen/qwen3.8-27b` | Quota-exhaustion fallback Groq model |
 | `CIPHER_DATA_FILE` | No | `data/incidents.db` | Local SQLite database path |
 
 ### 3. Run the Server
@@ -193,5 +193,5 @@ Verified suite: **147 tests passing** across all 10 test modules in `tests/` (SQ
 ## Troubleshooting
 
 - **Hindsight returns `503`:** Confirm `HINDSIGHT_API_URL`, `HINDSIGHT_API_KEY`, network connectivity, and Python 3.10+.
-- **LLM returns `503`:** Verify `GROQ_API_KEY` / `FREELLMAPI_API_KEY` in `.env`, ensure `GROQ_PRIMARY_MODEL` / `GROQ_FALLBACK_MODEL` (`qwen/qwen3-32b`) are active on your account, and restart the backend after updating `.env`.
+- **LLM returns `503`:** Verify `GROQ_API_KEY` / `FREELLMAPI_API_KEY` in `.env`, ensure `GROQ_PRIMARY_MODEL` / `GROQ_FALLBACK_MODEL` (`qwen/qwen3.8-27b`) are active on your account, and restart the backend after updating `.env`.
 - **Static `file://` vs. FastAPI:** Always launch via `./scripts/start_backend.sh` or `uvicorn backend.main:app` so `/api/*` requests reach FastAPI cleanly.

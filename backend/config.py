@@ -28,7 +28,7 @@ class Settings:
         or os.getenv("GROQ_MODEL")
         or "openai/gpt-oss-120b"
     )
-    groq_fallback_model: str | None = os.getenv("GROQ_FALLBACK_MODEL", "qwen/qwen3-32b") or None
+    groq_fallback_model: str | None = os.getenv("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b") or None
     app_env: str = os.getenv("APP_ENV", "development")
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
     data_file: str = os.getenv("CIPHER_DB_FILE") or os.getenv("CIPHER_DATA_FILE", "data/incidents.db")
